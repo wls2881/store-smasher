@@ -1,0 +1,2005 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>가게 뿌셔뿌시기</title>
+  <style>
+    /*
+     * Neon late-night arcade demolition alley on dark asphalt (#15131f) with glowing store signs & flying debris
+     */
+    :root {
+      --bg: #15131f;
+      --bg-panel: #211e30;
+      --bg-card: #2a263d;
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f8f7ff;
+      --muted: #a6a1c2;
+      --accent: #ff5e3a;
+      --gold: #ffd43b;
+      --cyan: #38d9a9;
+      --pink: #ff6b9d;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      min-height: 100dvh;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-bottom: calc(18px + env(safe-area-inset-bottom));
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      padding: 12px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    /* Top HUD */
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .app-title {
+      font-family: 'Black Han Sans', 'Jua', sans-serif;
+      font-size: 19px;
+      letter-spacing: -0.3px;
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .coin-pill {
+      background: rgba(255, 212, 59, 0.14);
+      border: 1px solid rgba(255, 212, 59, 0.45);
+      color: var(--gold);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-weight: 800;
+      font-size: 13.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 190px;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    /* Stage Selector */
+    .stage-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+      min-width: 0;
+    }
+    .stage-strip::-webkit-scrollbar { display: none; }
+
+    .stage-chip {
+      flex: 0 0 auto;
+      min-height: 44px;
+      padding: 8px 13px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--muted);
+      font-family: 'Jua', 'Pretendard', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+    .stage-chip.active {
+      background: linear-gradient(135deg, #ff5e3a, #ff8f3a);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(255, 94, 58, 0.35);
+    }
+    .stage-chip:active { transform: scale(0.95); }
+
+    /* Arena */
+    .arena {
+      position: relative;
+      background: radial-gradient(circle at 50% 25%, #2b2644 0%, #171424 75%);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 14px 14px 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      min-height: 330px;
+    }
+
+    .arena.fever {
+      box-shadow: 0 0 28px rgba(255, 94, 58, 0.45), inset 0 0 24px rgba(255, 212, 59, 0.2);
+      border-color: rgba(255, 212, 59, 0.65);
+    }
+
+    .arena.shake {
+      animation: arenaShake 0.16s ease-out;
+    }
+    .arena.big-shake {
+      animation: bigShake 0.32s ease-out;
+    }
+
+    @keyframes arenaShake {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-5px, 3px) rotate(-0.5deg); }
+      50% { transform: translate(5px, -3px) rotate(0.5deg); }
+      75% { transform: translate(-3px, -2px); }
+      100% { transform: translate(0, 0); }
+    }
+
+    @keyframes bigShake {
+      0% { transform: translate(0, 0); }
+      20% { transform: translate(-10px, 7px) rotate(-1.5deg); }
+      40% { transform: translate(10px, -7px) rotate(1.5deg); }
+      60% { transform: translate(-8px, -4px) rotate(-1deg); }
+      80% { transform: translate(6px, 4px); }
+      100% { transform: translate(0, 0); }
+    }
+
+    /* HP & Combo bar */
+    .status-top {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 2;
+    }
+
+    .hp-row {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    #store-label {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #hp-text { flex-shrink: 0; white-space: nowrap; }
+
+    .combo-badge {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      background: linear-gradient(90deg, #ff5e3a, #ffd43b);
+      color: #15131f;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 12px;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.8);
+      transition: opacity 0.15s, transform 0.15s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .combo-badge.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .hp-track {
+      width: 100%;
+      height: 16px;
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff4d4d, #ff922b);
+      border-radius: 999px;
+      transition: width 0.12s ease-out;
+    }
+
+    /* Store Building Tap Target */
+    .store-stage {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      padding: 8px 0;
+    }
+
+    .store-wrap {
+      position: relative;
+      width: 245px;
+      transition: transform 0.08s ease-out, opacity 0.25s;
+    }
+
+    .store-wrap.hit {
+      transform: scale(0.95) rotate(-1.2deg);
+    }
+
+    .store-wrap.destroyed {
+      transform: translateY(18px) scale(0.92) rotate(3deg);
+      filter: grayscale(0.55) brightness(0.75);
+    }
+
+    /* Rubble / KO overlay */
+    .ko-banner {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 13, 24, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 10;
+      padding: 20px;
+      text-align: center;
+    }
+    .ko-banner.show { display: flex; }
+
+    .ko-title {
+      font-family: 'Black Han Sans', sans-serif;
+      font-size: 30px;
+      color: var(--gold);
+      margin: 0;
+      text-shadow: 0 3px 12px rgba(255, 212, 59, 0.45);
+    }
+
+    .ko-sub {
+      color: #e2dff5;
+      font-size: 14px;
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .ko-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #ff5e3a, #ff8f3a);
+      color: #fff;
+      font-family: 'Jua', sans-serif;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(255, 94, 58, 0.4);
+    }
+    .btn-secondary {
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-family: 'Jua', sans-serif;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .btn-primary:active, .btn-secondary:active { transform: scale(0.95); }
+
+    /* Floating damage & particles */
+    .fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 8;
+    }
+
+    .dmg-pop {
+      position: absolute;
+      font-family: 'Black Han Sans', sans-serif;
+      font-size: 22px;
+      color: #fff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+      animation: popUp 0.65s ease-out forwards;
+      white-space: nowrap;
+    }
+    .dmg-pop.crit {
+      font-size: 28px;
+      color: var(--gold);
+    }
+
+    @keyframes popUp {
+      0% { opacity: 1; transform: translate(-50%, -20%) scale(0.75); }
+      30% { opacity: 1; transform: translate(-50%, -65%) scale(1.15); }
+      100% { opacity: 0; transform: translate(-50%, -135%) scale(0.95); }
+    }
+
+    .shard {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      animation: shardFly 0.58s cubic-bezier(.15,.75,.35,1) forwards;
+    }
+
+    @keyframes shardFly {
+      0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.4); }
+    }
+
+    /* Special bomb bar */
+    .special-row {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .bomb-btn {
+      flex: 1;
+      min-height: 46px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 94, 58, 0.45);
+      background: rgba(255, 94, 58, 0.16);
+      color: #ffb8a6;
+      font-family: 'Jua', sans-serif;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .bomb-btn.ready {
+      background: linear-gradient(135deg, #ff3b30, #ff9500);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 16px rgba(255, 59, 48, 0.4);
+    }
+    .bomb-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .bomb-btn:active:not(:disabled) { transform: scale(0.97); }
+
+    /* Weapons Dock */
+    .section-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 2px 2px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .weapons-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .weapon-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      min-height: 58px;
+      text-align: left;
+      color: var(--text);
+      min-width: 0;
+    }
+    .weapon-card.equipped {
+      border-color: var(--cyan);
+      background: rgba(56, 217, 169, 0.12);
+    }
+    .weapon-card:active { transform: scale(0.97); }
+
+    .weapon-ico {
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+    .weapon-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .weapon-name {
+      font-weight: 800;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .weapon-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .weapon-meta.buy { color: var(--gold); font-weight: 700; }
+    .weapon-meta.eq { color: var(--cyan); font-weight: 700; }
+
+    .hint-foot {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* boost bar */
+    .boost-bar {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      padding: 7px 10px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(255, 94, 58, 0.18), rgba(255, 212, 59, 0.16));
+      border: 1px solid rgba(255, 212, 59, 0.45);
+      color: var(--gold);
+      font-size: 12.5px;
+      font-weight: 800;
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    .arena.awake {
+      border-color: rgba(255, 107, 157, 0.65);
+      box-shadow: inset 0 0 22px rgba(255, 107, 157, 0.2);
+    }
+    .arena.awake.fever {
+      box-shadow: 0 0 28px rgba(255, 94, 58, 0.45), inset 0 0 24px rgba(255, 212, 59, 0.2);
+      border-color: rgba(255, 212, 59, 0.65);
+    }
+
+    .arena.awake1000 {
+      border-color: rgba(255, 212, 59, 0.85);
+      box-shadow: inset 0 0 30px rgba(103, 65, 217, 0.5), 0 0 20px rgba(255, 212, 59, 0.3);
+    }
+    .arena.awake1000.fever {
+      box-shadow: 0 0 30px rgba(255, 94, 58, 0.55), inset 0 0 26px rgba(255, 212, 59, 0.3);
+      border-color: rgba(255, 212, 59, 0.85);
+    }
+
+    .arena.awake200m {
+      border-color: rgba(132, 94, 247, 0.9);
+      box-shadow: inset 0 0 34px rgba(132, 94, 247, 0.45), 0 0 22px rgba(255, 212, 59, 0.4);
+    }
+    .arena.awake200m.fever {
+      box-shadow: 0 0 32px rgba(255, 94, 58, 0.55), inset 0 0 30px rgba(255, 212, 59, 0.3);
+      border-color: rgba(255, 212, 59, 0.85);
+    }
+
+    .arena.awake5ja {
+      border-color: rgba(56, 217, 169, 0.9);
+      box-shadow: inset 0 0 36px rgba(14, 165, 233, 0.5), 0 0 26px rgba(56, 217, 169, 0.45);
+    }
+    .arena.awake5ja.fever {
+      box-shadow: 0 0 32px rgba(255, 94, 58, 0.55), inset 0 0 30px rgba(56, 217, 169, 0.35);
+      border-color: rgba(255, 212, 59, 0.85);
+    }
+
+    /* 1000x upgrade shop */
+    .upgrade-card.big1000 {
+      background: linear-gradient(135deg, rgba(103, 65, 217, 0.38), rgba(255, 107, 157, 0.16));
+      border-color: rgba(255, 212, 59, 0.5);
+    }
+    .upgrade-card.big1000.owned {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(255, 212, 59, 0.22), rgba(103, 65, 217, 0.28));
+    }
+    .upgrade-card.big1000.active {
+      border-color: var(--pink);
+      background: linear-gradient(135deg, rgba(255, 107, 157, 0.3), rgba(103, 65, 217, 0.3));
+    }
+    .section-label.mega span:first-child { color: var(--gold); }
+
+    /* 2억배 upgrade shop */
+    .upgrade-card.big200m {
+      background: linear-gradient(135deg, rgba(255, 212, 59, 0.16), rgba(132, 94, 247, 0.34));
+      border-color: rgba(255, 212, 59, 0.55);
+    }
+    .upgrade-card.big200m.owned {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(255, 212, 59, 0.28), rgba(132, 94, 247, 0.4));
+    }
+    .upgrade-card.big200m.active {
+      border-color: var(--pink);
+      background: linear-gradient(135deg, rgba(255, 107, 157, 0.34), rgba(132, 94, 247, 0.46));
+    }
+    .section-label.ultra span:first-child { color: var(--pink); }
+
+    /* 5자배 upgrade shop */
+    .upgrade-card.big5ja {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.24), rgba(132, 94, 247, 0.34));
+      border-color: rgba(56, 217, 169, 0.55);
+    }
+    .upgrade-card.big5ja.owned {
+      border-color: var(--cyan);
+      background: linear-gradient(135deg, rgba(56, 217, 169, 0.26), rgba(132, 94, 247, 0.4));
+    }
+    .upgrade-card.big5ja.active {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(255, 212, 59, 0.28), rgba(14, 165, 233, 0.4));
+    }
+    .section-label.cosmic span:first-child { color: var(--cyan); }
+
+    /* 2x upgrade shop */
+    .upgrades-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .upgrade-card {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      min-height: 58px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+    .upgrade-card.owned {
+      border-color: var(--gold);
+      background: rgba(255, 212, 59, 0.10);
+    }
+    .upgrade-card.active {
+      border-color: var(--pink);
+      background: rgba(255, 107, 157, 0.14);
+    }
+    .upgrade-card:active { transform: scale(0.98); }
+
+    .upgrade-ico {
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+    .upgrade-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .upgrade-name {
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .upgrade-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+    .upgrade-desc.buy { color: var(--gold); font-weight: 700; }
+    .upgrade-desc.on { color: var(--pink); font-weight: 700; }
+    .upgrade-desc.done { color: var(--cyan); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="hud">
+      <div class="title-wrap">
+        <span style="font-size:22px;">🔨</span>
+        <h1 class="app-title">가게 뿌셔뿌시기</h1>
+      </div>
+      <div class="hud-right">
+        <div class="coin-pill" id="coin-display">💥 0</div>
+        <button class="icon-btn" id="sound-btn" aria-label="효과음 켜고 끄기">🔊</button>
+      </div>
+    </header>
+
+    <div class="stage-strip" id="stage-strip"></div>
+
+    <div class="boost-bar" id="boost-bar"></div>
+
+    <section class="arena" id="arena">
+      <div class="status-top">
+        <div class="hp-row">
+          <span id="store-label">🍡 호매실분식</span>
+          <span class="combo-badge" id="combo-badge">0 COMBO!</span>
+          <span id="hp-text">500 / 500</span>
+        </div>
+        <div class="hp-track">
+          <div class="hp-fill" id="hp-fill"></div>
+        </div>
+      </div>
+
+      <div class="store-stage" id="store-tap" role="button" tabindex="0" aria-label="가게 때리기">
+        <div class="store-wrap" id="store-wrap"></div>
+      </div>
+
+      <div class="fx-layer" id="fx-layer"></div>
+
+      <div class="ko-banner" id="ko-banner">
+        <h2 class="ko-title">완파!! 💥</h2>
+        <p class="ko-sub" id="ko-sub">스트레스 싹 풀렸다! 보너스 코인 획득!</p>
+        <div class="ko-actions">
+          <button class="btn-secondary" id="rebuild-btn">🔄 다시 세우기</button>
+          <button class="btn-primary" id="next-stage-btn">다음 가게 ➡️</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="special-row">
+      <button class="bomb-btn" id="bomb-btn">💣 다이너마이트 (피버 채우기)</button>
+    </div>
+
+    <div class="section-label">
+      <span>무기 고르기</span>
+      <span id="smash-count">총 완파 0채</span>
+    </div>
+    <div class="weapons-grid" id="weapons-grid"></div>
+
+    <div class="section-label">
+      <span>⚡ 2배 업그레이드 상점</span>
+      <span>사면 영구 적용!</span>
+    </div>
+    <div class="upgrades-list" id="upgrades-list"></div>
+
+    <div class="section-label mega">
+      <span>💫 1000배 업그레이드 상점</span>
+      <span>초월급 파워!</span>
+    </div>
+    <div class="upgrades-list" id="upgrades1000-list"></div>
+
+    <div class="section-label ultra">
+      <span>💎 2억배 업그레이드 상점</span>
+      <span>무한 스케일 돌파!</span>
+    </div>
+    <div class="upgrades-list" id="upgrades200m-list"></div>
+
+    <div class="section-label cosmic">
+      <span>🌠 5자배 업그레이드 상점</span>
+      <span>×5×10²⁴ 초월 스케일!</span>
+    </div>
+    <div class="upgrades-list" id="upgrades5ja-list"></div>
+
+    <div class="hint-foot">2억배도 옛말! 5자배 무기로 구골(10¹⁰⁰) 대제국까지 와장창! 가게를 마구 탭해서 부숴버려 🔥</div>
+  </div>
+
+  <script>
+    (function () {
+      // ── BigInt 안전 도구 ─────────────────────────────────────────
+      // 구형 WebView 호환을 위해 BigInt 리터럴(123n) 대신 BigInt("...")만 사용한다.
+      const B0 = BigInt(0);
+      const B1 = BigInt(1);
+      const B2 = BigInt(2);
+      const B4 = BigInt(4);
+      const B5 = BigInt(5);
+      const B10 = BigInt(10);
+      const B18 = BigInt(18);
+      const B100 = BigInt(100);
+      const B1000 = BigInt(1000);
+      const B10000 = BigInt(10000);
+      const B200M = BigInt('200000000'); // 2억
+      function B(x) { return BigInt(x); }
+      function zerosStr(n) { return n > 0 ? new Array(n + 1).join('0') : ''; }
+      const B_MURYANG = BigInt('1' + zerosStr(68)); // 10^68 무량대수
+      const B5JA = BigInt('5' + zerosStr(24));     // 5자 = 5×10^24
+      const B_FEVER5JA = BigInt('1000000');        // 100만
+      const B_GOOGOL = BigInt('1' + zerosStr(100)); // 10^100 구골
+
+      // 저장값이 "2098401985764", "2.098e12", "1,234", 2.098e12 같은 형태여도 안전하게 BigInt로 변환
+      function toBigInt(raw, def) {
+        if (typeof raw === 'bigint') return raw;
+        if (raw === null || raw === undefined) return def;
+        if (typeof raw === 'number') {
+          if (!isFinite(raw)) return def;
+          return BigInt(Math.round(raw));
+        }
+        if (typeof raw === 'boolean') return raw ? B1 : B0;
+        let s = String(raw).trim().replace(/,/g, '').replace(/\s+/g, '');
+        if (!s) return def;
+        let neg = false;
+        if (s.charAt(0) === '-') { neg = true; s = s.slice(1); }
+        else if (s.charAt(0) === '+') { s = s.slice(1); }
+        const m = s.match(/^(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/);
+        if (!m) {
+          const lead = s.match(/^\d+/);
+          if (!lead) return def;
+          try { return BigInt(lead[0]); } catch (e) { return def; }
+        }
+        const intPart = m[1];
+        const fracPart = m[2] || '';
+        const exp = m[3] ? parseInt(m[3], 10) : 0;
+        if (!isFinite(exp) || exp > 10000 || exp < -10000) return def;
+        const digits = intPart + fracPart;
+        const pointPos = intPart.length + exp;
+        if (pointPos > 10000 || pointPos < -10000) return def;
+        let intDigits, fracDigits;
+        if (pointPos <= 0) {
+          intDigits = '0';
+          fracDigits = zerosStr(-pointPos) + digits;
+        } else if (pointPos >= digits.length) {
+          intDigits = digits + zerosStr(pointPos - digits.length);
+          fracDigits = '';
+        } else {
+          intDigits = digits.slice(0, pointPos);
+          fracDigits = digits.slice(pointPos);
+        }
+        intDigits = intDigits.replace(/^0+/, '') || '0';
+        try {
+          let val = BigInt(intDigits);
+          if (fracDigits && fracDigits.charAt(0) >= '5') val = val + B1;
+          return neg ? -val : val;
+        } catch (e) {
+          return def;
+        }
+      }
+
+      // ── 큰 수 포맷: 만·억·조·경·해·자·양·구·간·정·재·극·항하사·아승기·나유타·불가사의·무량대수 → 그 이상은 a×10^n ──
+      const UNITS = ['', '만', '억', '조', '경', '해', '자', '양', '구', '간', '정', '재', '극', '항하사', '아승기', '나유타', '불가사의', '무량대수'];
+      function commaDigits(s) {
+        let out = '';
+        for (let i = 0; i < s.length; i++) {
+          if (i > 0 && (s.length - i) % 3 === 0) out += ',';
+          out += s.charAt(i);
+        }
+        return out;
+      }
+      function fmtNum(v) {
+        let n = (typeof v === 'bigint') ? v : toBigInt(v, B0);
+        const neg = n < B0;
+        if (neg) n = -n;
+        const s = n.toString();
+        let out;
+        if (s.length <= 4) {
+          out = commaDigits(s);
+        } else {
+          const exp = s.length - 1;
+          const unitIdx = Math.floor(exp / 4);
+          if (unitIdx >= UNITS.length) {
+            let mant = s.charAt(0);
+            const frac = s.slice(1, 3).replace(/0+$/, '');
+            if (frac) mant += '.' + frac;
+            out = mant + '×10^' + exp;
+          } else {
+            const unitPow = unitIdx * 4;
+            let whole = s.slice(0, s.length - unitPow);
+            const rest = s.slice(s.length - unitPow);
+            if (whole.length > 2) {
+              if (rest.charAt(0) >= '5') whole = (BigInt(whole) + B1).toString();
+              out = commaDigits(whole) + UNITS[unitIdx];
+            } else {
+              let r2 = rest.slice(0, 2);
+              while (r2.length < 2) r2 += '0';
+              let decNum = parseInt(r2, 10);
+              if (rest.length > 2 && rest.charAt(2) >= '5') decNum += 1;
+              if (decNum >= 100) {
+                whole = (BigInt(whole) + B1).toString();
+                decNum -= 100;
+              }
+              let decStr = String(decNum);
+              while (decStr.length < 2) decStr = '0' + decStr;
+              decStr = decStr.replace(/0+$/, '');
+              out = whole + (decStr ? '.' + decStr : '') + UNITS[unitIdx];
+            }
+          }
+        }
+        return (neg ? '-' : '') + out;
+      }
+
+      const STAGES = [
+        {
+          id: 'bunsik',
+          name: '호매실분식',
+          emoji: '🍡',
+          sign: '호매실분식 · 진밀새콤케티',
+          maxHp: B(400),
+          reward: B(120),
+          roof: '#ff5e3a',
+          wall: '#fff0d6',
+          signBg: '#ff3b30',
+          accent: '#ffd43b',
+          windowText: '떡볶이 · 짜장 · 5000만원'
+        },
+        {
+          id: 'conv',
+          name: '24시 편의점',
+          emoji: '🏪',
+          sign: '24시 꾸러기 편의점',
+          maxHp: B(1100),
+          reward: B(320),
+          roof: '#38d9a9',
+          wall: '#e6fcf5',
+          signBg: '#12b886',
+          accent: '#74c0fc',
+          windowText: '삼각김밥 1+1'
+        },
+        {
+          id: 'tech',
+          name: '전자제품 마트',
+          emoji: '📱',
+          sign: '최신폰 · 전자커튼 마트',
+          maxHp: B(3200),
+          reward: B(900),
+          roof: '#4c6ef5',
+          wall: '#edf2ff',
+          signBg: '#364fc7',
+          accent: '#748ffc',
+          windowText: '갤럭시 · 아이폰 · TV'
+        },
+        {
+          id: 'bank',
+          name: '포인트 금고',
+          emoji: '🏦',
+          sign: '10^100 포인트 은행',
+          maxHp: B(9000),
+          reward: B(2600),
+          roof: '#fab005',
+          wall: '#fff9db',
+          signBg: '#e67700',
+          accent: '#ffd43b',
+          windowText: '금고 · 9조P 보관중'
+        },
+        {
+          id: 'boss',
+          name: '마동석 대성',
+          emoji: '🏰',
+          sign: 'S11+++++++++ 쉐프 성',
+          maxHp: B(28000),
+          reward: B(8500),
+          roof: '#ae3ec9',
+          wall: '#f8f0fc',
+          signBg: '#862e9c',
+          accent: '#f783ac',
+          windowText: 'BOSS · 펀치 주의!'
+        },
+        {
+          id: 'boss2',
+          name: '마동석 2배 본점',
+          emoji: '🥊',
+          sign: '마동석 SSS+ 2배 본점',
+          maxHp: B(140000),
+          reward: B(45000),
+          roof: '#e03131',
+          wall: '#fff5f5',
+          signBg: '#c92a2a',
+          accent: '#ffd43b',
+          windowText: '2배 펀치 주의!!'
+        },
+        {
+          id: 'space',
+          name: '우주 정거장 마트',
+          emoji: '🛸',
+          sign: '우주 정거장 마트',
+          maxHp: B(700000),
+          reward: B(220000),
+          roof: '#5f3dc4',
+          wall: '#f3f0ff',
+          signBg: '#3b5bdb',
+          accent: '#99e9f2',
+          windowText: '무중력 특가 세일'
+        },
+        {
+          id: 'galaxy',
+          name: '은하계 10¹⁰⁰ 금고',
+          emoji: '💎',
+          sign: '은하계 10^100 금고',
+          maxHp: B(3500000),
+          reward: B(1100000),
+          roof: '#0c8599',
+          wall: '#e3fafc',
+          signBg: '#0b7285',
+          accent: '#66d9e8',
+          windowText: '10¹⁰⁰ 다이아 보관'
+        },
+        {
+          id: 'bigbang',
+          name: '빅뱅 2배 우주 본사',
+          emoji: '🌌',
+          sign: '빅뱅 2배 우주 본사',
+          maxHp: B(20000000),
+          reward: B(6000000),
+          roof: '#6741d9',
+          wall: '#ede9fe',
+          signBg: '#f08c00',
+          accent: '#ffa8a8',
+          windowText: '파이널 보스 · 2배!'
+        },
+        {
+          id: 'multiverse',
+          name: '다중우주 마트',
+          emoji: '🪐',
+          sign: '다중우주 마트',
+          maxHp: B(200000000),
+          reward: B(80000000),
+          roof: '#7048e8',
+          wall: '#f3f0ff',
+          signBg: '#5f3dc4',
+          accent: '#ffd43b',
+          windowText: '우주 1000개 특가 세일'
+        },
+        {
+          id: 'don1000',
+          name: '1000배 마동석 우주제국',
+          emoji: '🥊',
+          sign: '1000배 마동석 우주제국',
+          maxHp: B(2500000000),
+          reward: B(1000000000),
+          roof: '#f76707',
+          wall: '#fff4e6',
+          signBg: '#d9480f',
+          accent: '#ffd43b',
+          windowText: '1000배 펀치 주의!!'
+        },
+        {
+          id: 'vault100',
+          name: '무한 10¹⁰⁰ 차원 금고',
+          emoji: '💎',
+          sign: '무한 10^100 차원 금고',
+          maxHp: B(30000000000),
+          reward: B(12000000000),
+          roof: '#0ca678',
+          wall: '#e6fcf5',
+          signBg: '#087f5b',
+          accent: '#99e9f2',
+          windowText: '10¹⁰⁰ 다이아 무한 보관'
+        },
+        {
+          id: 'final1000',
+          name: '1000배 우주 종결 본사',
+          emoji: '👑',
+          sign: '1000배 우주 종결 본사',
+          maxHp: B(400000000000),
+          reward: B(150000000000),
+          roof: '#d6336c',
+          wall: '#fff0f6',
+          signBg: '#a61e4d',
+          accent: '#ffd43b',
+          windowText: '최종 보스 · 1000배!'
+        },
+        {
+          id: 'bigbang200m',
+          name: '2억배 빅뱅 핵',
+          emoji: '🌌',
+          sign: '2억배 빅뱅 핵',
+          maxHp: B('10000000000000000'),   // 1경
+          reward: B('4000000000000000'),   // 4,000조
+          roof: '#5f3dc4',
+          wall: '#ede9fe',
+          signBg: '#364fc7',
+          accent: '#ffd43b',
+          windowText: '2억배 대폭발 핵'
+        },
+        {
+          id: 'madong200m',
+          name: '2억배 마동석 신계 본점',
+          emoji: '🥊',
+          sign: '2억배 마동석 신계 본점',
+          maxHp: B('5000000000000000000'), // 500경
+          reward: B('2000000000000000000'), // 200경
+          roof: '#e8590c',
+          wall: '#fff4e6',
+          signBg: '#c92a2a',
+          accent: '#ffd43b',
+          windowText: '신계 펀치 · 2억배!!'
+        },
+        {
+          id: 'googol200m',
+          name: '10¹⁰⁰ 구골 차원 금고',
+          emoji: '💎',
+          sign: '10^100 구골 차원 금고',
+          maxHp: B('200000000000000000000'), // 2해
+          reward: B('80000000000000000000'),  // 8,000경
+          roof: '#0ca678',
+          wall: '#e6fcf5',
+          signBg: '#087f5b',
+          accent: '#99e9f2',
+          windowText: '구골 다이아 무한 보관'
+        },
+        {
+          id: 'pickle200m',
+          name: '피클과 건호 무량대수 대우주',
+          emoji: '👑',
+          sign: '피클과 건호 무량대수 대우주',
+          maxHp: B('10000000000000000000000'), // 100해
+          reward: B('4000000000000000000000'),  // 40해
+          roof: '#d6336c',
+          wall: '#fff0f6',
+          signBg: '#862e9c',
+          accent: '#ffd43b',
+          windowText: '최종 보스 · 2억배!!'
+        },
+        {
+          id: 'supernova5ja',
+          name: '5자배 초신성 상점',
+          emoji: '⚡',
+          sign: '5자배 초신성 상점',
+          maxHp: B('1' + zerosStr(48)), // 1극
+          reward: B('4' + zerosStr(46)), // 400재
+          roof: '#0ea5e9',
+          wall: '#e7f5ff',
+          signBg: '#1971c2',
+          accent: '#ffd43b',
+          windowText: '초신성 특가 세일'
+        },
+        {
+          id: 'madong5ja',
+          name: '5자배 마동석 창조주 본점',
+          emoji: '🥊',
+          sign: '5자배 마동석 창조주 본점',
+          maxHp: B('5' + zerosStr(52)), // 5항하사
+          reward: B('2' + zerosStr(52)), // 2항하사
+          roof: '#e8590c',
+          wall: '#fff4e6',
+          signBg: '#c92a2a',
+          accent: '#ffd43b',
+          windowText: '창조주 펀치 · 5자배!!'
+        },
+        {
+          id: 'vault5ja',
+          name: '무량대수 끝판 금고',
+          emoji: '🌌',
+          sign: '무량대수 끝판 금고',
+          maxHp: B('1' + zerosStr(64)), // 1불가사의
+          reward: B('4' + zerosStr(63)), // 4,000나유타
+          roof: '#5f3dc4',
+          wall: '#f3f0ff',
+          signBg: '#3b5bdb',
+          accent: '#99e9f2',
+          windowText: '무량대수 다이아 보관'
+        },
+        {
+          id: 'googol5ja',
+          name: '피클과 건호 구골(10¹⁰⁰) 대제국',
+          emoji: '👑',
+          sign: '피클과 건호 구골 대제국',
+          maxHp: B('1' + zerosStr(68)), // 1무량대수
+          reward: B('4' + zerosStr(67)), // 4,000불가사의
+          roof: '#d6336c',
+          wall: '#fff0f6',
+          signBg: '#862e9c',
+          accent: '#ffd43b',
+          windowText: '구골 10¹⁰⁰ 대제국'
+        }
+      ];
+
+      const WEAPONS = [
+        { id: 'hammer', name: '고무망치', icon: '🔨', power: B(15), cost: B(0) },
+        { id: 'bat', name: '알루미늄 빠따', icon: '🏏', power: B(45), cost: B(150) },
+        { id: 'thor', name: '번개 해머', icon: '⚡', power: B(160), cost: B(700) },
+        { id: 'fist', name: '마동석 주먹', icon: '🥊', power: B(550), cost: B(2800) },
+        { id: 'meteor', name: '우주 메테오', icon: '☄️', power: B(2200), cost: B(10000) },
+        { id: 'twin', name: '2배 쌍메테오', icon: '☄️☄️', power: B(5500), cost: B(35000) },
+        { id: 'blackhole', name: '블랙홀 펀치', icon: '🕳️', power: B(14000), cost: B(150000) },
+        { id: 'bigbang', name: '빅뱅 빔', icon: '💥', power: B(36000), cost: B(600000) },
+        { id: 'galaxyboom', name: '은하 대폭발', icon: '🌌', power: B(250000), cost: B(10000000) },
+        { id: 'bolt1000', name: '1000배 번개 주먹', icon: '⚡', power: B(3500000), cost: B(150000000) },
+        { id: 'dimension', name: '차원 붕괴 캐논', icon: '🌀', power: B(50000000), cost: B(2500000000) },
+        { id: 'finalhammer', name: '1000배 우주 종결 망치', icon: '👑', power: B(700000000), cost: B(40000000000) },
+        { id: 'godfist200m', name: '2억배 신의 주먹', icon: '⚡', power: B('20000000000'), cost: B('500000000000') },
+        { id: 'comet200m', name: '차원 소멸 혜성', icon: '☄️', power: B('500000000000'), cost: B('15000000000000') },
+        { id: 'resetcannon200m', name: '빅뱅 리셋 캐논', icon: '🌀', power: B('10000000000000000'), cost: B('300000000000000') },
+        { id: 'finalhammer200m', name: '2억배 무량대수 종결 망치', icon: '👑', power: B('500000000000000000'), cost: B('150000000000000000') },
+        { id: 'creatorfist5ja', name: '5자배 창조주 주먹', icon: '⚡', power: B('1' + zerosStr(32)), cost: B('5' + zerosStr(45)) },
+        { id: 'muryangstar5ja', name: '무량대수 붕괴 별', icon: '☄️', power: B('5' + zerosStr(44)), cost: B('1' + zerosStr(50)) },
+        { id: 'googolreset5ja', name: '10¹⁰⁰ 구골 리셋 포', icon: '🌀', power: B('1' + zerosStr(56)), cost: B('1' + zerosStr(62)) },
+        { id: 'creatorhammer5ja', name: '5자배 우주 창조 망치', icon: '👑', power: B('1' + zerosStr(68)), cost: B('1' + zerosStr(72)) }
+      ];
+
+      const K_COINS = 'smasher_coins';
+      const K_UNLOCKED = 'smasher_unlocked';
+      const K_EQUIPPED = 'smasher_equipped';
+      const K_STAGE = 'smasher_stage';
+      const K_SMASHED = 'smasher_total_ko';
+      const K_SMASHED_OLD = 'smasher_total';
+      const K_SOUND = 'smasher_sound';
+      const K_POWER2 = 'smasher_power2';
+      const K_REWARD2 = 'smasher_reward2';
+      const K_AWAKE2 = 'smasher_awake2';
+      const K_POWER1000 = 'smasher_power1000';
+      const K_REWARD1000 = 'smasher_reward1000';
+      const K_AWAKE1000 = 'smasher_awake1000';
+      const K_POWER200M = 'smasher_power200m';
+      const K_REWARD200M = 'smasher_reward200m';
+      const K_AWAKE200M = 'smasher_awake200m';
+      const K_POWER5JA = 'smasher_power5ja';
+      const K_REWARD5JA = 'smasher_reward5ja';
+      const K_AWAKE5JA = 'smasher_awake5ja';
+
+      const COST_POWER200M = B('1000000000000');  // 1조
+      const COST_REWARD200M = B('1000000000000'); // 1조
+      const COST_POWER5JA = B('1' + zerosStr(46));  // 100재
+      const COST_REWARD5JA = B('2' + zerosStr(46)); // 200재
+
+      function loadInt(k, def) {
+        const raw = localStorage.getItem(k);
+        if (raw === null) return def;
+        const b = toBigInt(raw, null);
+        if (b === null) return def;
+        const n = Number(b);
+        return isFinite(n) ? n : def;
+      }
+      function loadFlag(k) {
+        const v = localStorage.getItem(k);
+        if (v === null) return false;
+        const s = String(v).trim().toLowerCase();
+        return s === '1' || s === 'true' || s === 'on' || s === 'yes';
+      }
+
+      let coins = toBigInt(localStorage.getItem(K_COINS), B0);
+      if (coins === null) coins = B0;
+      if (coins < B0) coins = B0;
+
+      let unlocked = (() => {
+        try {
+          const arr = JSON.parse(localStorage.getItem(K_UNLOCKED) || '["hammer"]');
+          if (Array.isArray(arr)) {
+            const valid = arr.filter(id => WEAPONS.some(w => w.id === id));
+            if (valid.length) return valid;
+          }
+        } catch (e) {}
+        return ['hammer'];
+      })();
+
+      let equipped = localStorage.getItem(K_EQUIPPED) || 'hammer';
+      if (!unlocked.includes(equipped)) equipped = 'hammer';
+
+      let stageIdx = loadInt(K_STAGE, 0);
+      if (!(stageIdx >= 0)) stageIdx = 0;
+      stageIdx = Math.min(STAGES.length - 1, Math.max(0, Math.floor(stageIdx)));
+
+      let totalSmashed = loadInt(K_SMASHED, -1);
+      if (totalSmashed < 0) totalSmashed = loadInt(K_SMASHED_OLD, 0);
+      if (!(totalSmashed >= 0)) totalSmashed = 0;
+
+      let soundOn = localStorage.getItem(K_SOUND) !== '0';
+      let hasPower2 = loadFlag(K_POWER2);
+      let hasReward2 = loadFlag(K_REWARD2);
+      let awake2 = loadFlag(K_AWAKE2);
+      let hasPower1000 = loadFlag(K_POWER1000);
+      let hasReward1000 = loadFlag(K_REWARD1000);
+      let awake1000 = loadFlag(K_AWAKE1000);
+      let hasPower200m = loadFlag(K_POWER200M);
+      let hasReward200m = loadFlag(K_REWARD200M);
+      let awake200m = loadFlag(K_AWAKE200M);
+      let hasPower5ja = loadFlag(K_POWER5JA);
+      let hasReward5ja = loadFlag(K_REWARD5JA);
+      let awake5ja = loadFlag(K_AWAKE5JA);
+
+      function powerMult() {
+        let m = B1;
+        if (hasPower2) m = m * B2;
+        if (hasPower1000) m = m * B1000;
+        if (hasPower200m) m = m * B200M;
+        if (hasPower5ja) m = m * B5JA;
+        return m;
+      }
+      function coinMult() {
+        let m = B1;
+        if (hasReward2) m = m * B2;
+        if (hasReward1000) m = m * B1000;
+        if (hasReward200m) m = m * B200M;
+        if (hasReward5ja) m = m * B5JA;
+        return m;
+      }
+      function feverMult() {
+        let m = hasReward2 ? B4 : B2;
+        if (hasReward1000) m = m * B100;
+        if (hasReward200m) m = m * B10000;
+        if (hasReward5ja) m = m * B_FEVER5JA;
+        return m;
+      }
+      function awakeMult() {
+        let m = B1;
+        if (awake2) m = m * B2;
+        if (awake1000) m = m * B1000;
+        if (awake200m) m = m * B200M;
+        if (awake5ja) m = m * B5JA;
+        return m;
+      }
+      function stageHp(s) { return s.maxHp * awakeMult(); }
+      function stageReward(s) { return s.reward * awakeMult(); }
+      function fmtHp(n) { return fmtNum(n); }
+
+      // 현재 가게 체력 비율 (0~1000, 천분율)
+      function ratioPermille(maxHp) {
+        if (maxHp <= B0) return 0;
+        let r = hp * B1000 / maxHp;
+        if (r < B0) r = B0;
+        if (r > B1000) r = B1000;
+        return Number(r);
+      }
+
+      let hp = stageHp(STAGES[stageIdx]);
+      let combo = 0;
+      let comboTimer = null;
+      let bombCharge = 0; // 0..100
+
+      // WebAudio synth (safe on iPhone where AudioContext may not exist)
+      let audioCtx = null;
+      function playHitSound(isCrit, isBomb) {
+        if (!soundOn) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        try {
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = isBomb ? 'sawtooth' : (isCrit ? 'square' : 'triangle');
+          osc.frequency.setValueAtTime(isBomb ? 140 : (isCrit ? 260 : 180), now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + (isBomb ? 0.28 : 0.11));
+          gain.gain.setValueAtTime(isBomb ? 0.28 : 0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + (isBomb ? 0.3 : 0.12));
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + (isBomb ? 0.31 : 0.13));
+        } catch (_) {}
+      }
+
+      const $coin = document.getElementById('coin-display');
+      const $soundBtn = document.getElementById('sound-btn');
+      const $stageStrip = document.getElementById('stage-strip');
+      const $arena = document.getElementById('arena');
+      const $storeLabel = document.getElementById('store-label');
+      const $hpText = document.getElementById('hp-text');
+      const $hpFill = document.getElementById('hp-fill');
+      const $comboBadge = document.getElementById('combo-badge');
+      const $storeTap = document.getElementById('store-tap');
+      const $storeWrap = document.getElementById('store-wrap');
+      const $fxLayer = document.getElementById('fx-layer');
+      const $koBanner = document.getElementById('ko-banner');
+      const $koSub = document.getElementById('ko-sub');
+      const $rebuildBtn = document.getElementById('rebuild-btn');
+      const $nextStageBtn = document.getElementById('next-stage-btn');
+      const $bombBtn = document.getElementById('bomb-btn');
+      const $smashCount = document.getElementById('smash-count');
+      const $weaponsGrid = document.getElementById('weapons-grid');
+      const $boostBar = document.getElementById('boost-bar');
+      const $upgradesList = document.getElementById('upgrades-list');
+      const $upgrades1000List = document.getElementById('upgrades1000-list');
+      const $upgrades200mList = document.getElementById('upgrades200m-list');
+      const $upgrades5jaList = document.getElementById('upgrades5ja-list');
+
+      function currentWeapon() {
+        return WEAPONS.find(w => w.id === equipped) || WEAPONS[0];
+      }
+
+      function renderStoreSvg() {
+        const s = STAGES[stageIdx];
+        const maxHp = stageHp(s);
+        const ratio = ratioPermille(maxHp) / 1000;
+        const crack1 = ratio < 0.78 ? 1 : 0;
+        const crack2 = ratio < 0.45 ? 1 : 0;
+        const crack3 = ratio < 0.2 ? 1 : 0;
+        const signTilt = ratio < 0.35 ? 'rotate(-5 120 55)' : (ratio < 0.7 ? 'rotate(2 120 55)' : '');
+
+        const badges = [];
+        if (awake5ja) badges.push({ label: '5자배 각성', bg: '#0ea5e9', fg: '#ffffff', w: 54 });
+        if (awake200m) badges.push({ label: '2억배 각성', bg: '#845ef7', fg: '#ffffff', w: 54 });
+        if (awake1000) badges.push({ label: '1000배 각성', bg: '#ffd43b', fg: '#15131f', w: 62 });
+        if (awake2) badges.push({ label: '2배 각성', bg: '#ff6b9d', fg: '#ffffff', w: 44 });
+        let badgeSvg = '';
+        let bx = 3;
+        for (let bi = 0; bi < badges.length; bi++) {
+          const bd = badges[bi];
+          badgeSvg += '<g><rect x="' + bx + '" y="6" width="' + bd.w + '" height="22" rx="7" fill="' + bd.bg + '" stroke="#1c192b" stroke-width="2.5"/><text x="' + (bx + bd.w / 2) + '" y="21.5" text-anchor="middle" fill="' + bd.fg + '" font-size="10.5" font-weight="900" font-family="Jua, Pretendard, sans-serif">' + bd.label + '</text></g>';
+          bx += bd.w + 3;
+        }
+
+        $storeWrap.classList.toggle('destroyed', hp <= B0);
+        $storeWrap.innerHTML = `
+          <svg viewBox="0 0 240 200" width="100%" aria-hidden="true">
+            <!-- Ground shadow -->
+            <ellipse cx="120" cy="190" rx="102" ry="8" fill="rgba(0,0,0,0.45)"/>
+            <!-- Building body -->
+            <rect x="26" y="64" width="188" height="122" rx="10" fill="${s.wall}" stroke="#1c192b" stroke-width="4"/>
+            <!-- Roof awning -->
+            <path d="M16 68 L30 34 L210 34 L224 68 Z" fill="${s.roof}" stroke="#1c192b" stroke-width="4" stroke-linejoin="round"/>
+            <!-- Signboard -->
+            <g transform="${signTilt}">
+              <rect x="38" y="42" width="164" height="28" rx="7" fill="${s.signBg}" stroke="#1c192b" stroke-width="3"/>
+              <text x="120" y="61" text-anchor="middle" fill="#fff" font-size="${s.sign.length > 17 ? 9.5 : 12}" font-weight="800" font-family="Jua, Pretendard, sans-serif">${s.sign}</text>
+            </g>
+            ${badgeSvg}
+            <!-- Glass shop window -->
+            <rect x="40" y="84" width="100" height="72" rx="8" fill="#8ce99a" fill-opacity="0.35" stroke="#1c192b" stroke-width="3"/>
+            <line x1="52" y1="96" x2="72" y2="144" stroke="rgba(255,255,255,0.55)" stroke-width="4" stroke-linecap="round"/>
+            <text x="90" y="124" text-anchor="middle" fill="#2b263d" font-size="10" font-weight="800">${s.windowText}</text>
+            <!-- Door -->
+            <rect x="152" y="92" width="46" height="94" rx="6" fill="${s.accent}" stroke="#1c192b" stroke-width="3"/>
+            <circle cx="162" cy="140" r="3.5" fill="#1c192b"/>
+            <!-- Emoji emblem -->
+            <text x="175" y="122" text-anchor="middle" font-size="22">${s.emoji}</text>
+            <!-- Cracks by HP -->
+            ${crack1 ? `<path d="M48 86 L66 108 L58 126 L78 148" fill="none" stroke="#1c192b" stroke-width="3.2" stroke-linecap="round"/>` : ''}
+            ${crack2 ? `<path d="M196 76 L172 104 L184 128 L160 162" fill="none" stroke="#1c192b" stroke-width="3.5" stroke-linecap="round"/>
+                        <path d="M100 68 L116 94 L106 116" fill="none" stroke="#1c192b" stroke-width="3" stroke-linecap="round"/>` : ''}
+            ${crack3 ? `<path d="M32 146 L72 136 L92 174 L132 152 L148 182" fill="none" stroke="#ff3b30" stroke-width="3.5" stroke-linecap="round"/>` : ''}
+          </svg>
+        `;
+      }
+
+      function renderHud() {
+        const s = STAGES[stageIdx];
+        const maxHp = stageHp(s);
+        $coin.textContent = `💥 ${fmtNum(coins)}`;
+        $soundBtn.textContent = soundOn ? '🔊' : '🔇';
+        $storeLabel.textContent = `${s.emoji} ${s.name}`;
+        $hpText.textContent = `${fmtHp(hp)} / ${fmtHp(maxHp)}`;
+        const pct = ratioPermille(maxHp) / 10;
+        $hpFill.style.width = `${pct}%`;
+        $smashCount.textContent = `총 완파 ${totalSmashed}채`;
+        $arena.classList.toggle('awake', awake2 || awake1000 || awake200m || awake5ja);
+        $arena.classList.toggle('awake1000', awake1000);
+        $arena.classList.toggle('awake200m', awake200m);
+        $arena.classList.toggle('awake5ja', awake5ja);
+
+        const boosts = [];
+        if (powerMult() > B1) boosts.push(`⚡ 공격력 ×${fmtNum(powerMult())}`);
+        if (hasReward2 || hasReward1000 || hasReward200m || hasReward5ja) boosts.push(`🔥 피버 ×${fmtNum(feverMult())} · 코인 ×${fmtNum(coinMult())}`);
+        if (awakeMult() > B1) boosts.push(`🌟 가게 체력·보상 ×${fmtNum(awakeMult())}`);
+        const any5ja = hasPower5ja || hasReward5ja || awake5ja;
+        const any200m = hasPower200m || hasReward200m || awake200m;
+        const any1000 = hasPower1000 || hasReward1000 || awake1000;
+        if (boosts.length) {
+          $boostBar.style.display = 'flex';
+          $boostBar.textContent = `${any5ja ? '🌠 5자배 모드!' : (any200m ? '💎 2억배 모드!' : (any1000 ? '💫 1000배 모드!' : '2배 모드!'))} ${boosts.join(' · ')}`;
+        } else {
+          $boostBar.style.display = 'none';
+        }
+
+        if (bombCharge >= 100) {
+          $bombBtn.disabled = false;
+          $bombBtn.classList.add('ready');
+          $bombBtn.textContent = '💣 다이너마이트 발사!! (HP 40% 날리기)';
+        } else {
+          $bombBtn.disabled = hp <= B0;
+          $bombBtn.classList.remove('ready');
+          $bombBtn.textContent = `💣 다이너마이트 충전 중 (${bombCharge}%)`;
+        }
+      }
+
+      function renderStages() {
+        $stageStrip.innerHTML = STAGES.map((s, i) => `
+          <button class="stage-chip ${i === stageIdx ? 'active' : ''}" data-idx="${i}">
+            <span>${s.emoji}</span>
+            <span>${s.name}</span>
+          </button>
+        `).join('');
+        $stageStrip.querySelectorAll('.stage-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            stageIdx = parseInt(btn.dataset.idx, 10);
+            localStorage.setItem(K_STAGE, String(stageIdx));
+            hp = stageHp(STAGES[stageIdx]);
+            combo = 0;
+            $koBanner.classList.remove('show');
+            $arena.classList.remove('fever');
+            renderStages();
+            renderStoreSvg();
+            renderHud();
+          });
+        });
+      }
+
+      function renderWeapons() {
+        const pm = powerMult();
+        $weaponsGrid.innerHTML = WEAPONS.map(w => {
+          const isOwned = unlocked.includes(w.id);
+          const isEq = equipped === w.id;
+          const effPower = w.power * pm;
+          const multTag = pm > B1 ? ` (×${fmtNum(pm)})` : '';
+          let metaHtml = '';
+          if (isEq) {
+            metaHtml = `<div class="weapon-meta eq">장착 중 · 공격력 ${fmtNum(effPower)}${multTag}</div>`;
+          } else if (isOwned) {
+            metaHtml = `<div class="weapon-meta">보유 · 공격력 ${fmtNum(effPower)}</div>`;
+          } else {
+            metaHtml = `<div class="weapon-meta buy">💥 ${fmtNum(w.cost)} · 공격력 ${fmtNum(effPower)}</div>`;
+          }
+          return `
+            <button class="weapon-card ${isEq ? 'equipped' : ''}" data-wid="${w.id}">
+              <div class="weapon-ico">${w.icon}</div>
+              <div class="weapon-info">
+                <div class="weapon-name">${w.name}</div>
+                ${metaHtml}
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        $weaponsGrid.querySelectorAll('.weapon-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const wid = btn.dataset.wid;
+            const w = WEAPONS.find(x => x.id === wid);
+            if (!w) return;
+            if (unlocked.includes(wid)) {
+              equipped = wid;
+              localStorage.setItem(K_EQUIPPED, equipped);
+              renderWeapons();
+            } else if (coins >= w.cost) {
+              coins = coins - w.cost;
+              unlocked.push(wid);
+              equipped = wid;
+              localStorage.setItem(K_COINS, coins.toString());
+              localStorage.setItem(K_UNLOCKED, JSON.stringify(unlocked));
+              localStorage.setItem(K_EQUIPPED, equipped);
+              playHitSound(true, false);
+              renderHud();
+              renderWeapons();
+            } else {
+              spawnPop(140, 120, `코인 ${fmtNum(w.cost - coins)} 부족!`, false);
+            }
+          });
+        });
+      }
+
+      function spawnPop(x, y, text, isCrit) {
+        const el = document.createElement('div');
+        el.className = 'dmg-pop' + (isCrit ? ' crit' : '');
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.textContent = text;
+        $fxLayer.appendChild(el);
+        setTimeout(() => el.remove(), 660);
+      }
+
+      function spawnShards(x, y, count) {
+        const s = STAGES[stageIdx];
+        const colors = [s.roof, s.accent, '#ffffff', '#ffd43b'];
+        for (let i = 0; i < count; i++) {
+          const d = document.createElement('div');
+          d.className = 'shard';
+          d.style.left = `${x}px`;
+          d.style.top = `${y}px`;
+          d.style.background = colors[i % colors.length];
+          const ang = Math.random() * Math.PI * 2;
+          const dist = 35 + Math.random() * 80;
+          d.style.setProperty('--dx', `${Math.cos(ang) * dist}px`);
+          d.style.setProperty('--dy', `${Math.sin(ang) * dist - 20}px`);
+          d.style.setProperty('--rot', `${Math.floor(Math.random() * 360)}deg`);
+          $fxLayer.appendChild(d);
+          setTimeout(() => d.remove(), 600);
+        }
+      }
+
+      function smash(clientX, clientY, forcedDmg, isBomb) {
+        if (hp <= B0) return;
+        const rect = $arena.getBoundingClientRect();
+        const x = clientX ? Math.max(30, Math.min(rect.width - 30, clientX - rect.left)) : rect.width / 2;
+        const y = clientY ? Math.max(60, Math.min(rect.height - 40, clientY - rect.top)) : rect.height / 2;
+
+        combo += 1;
+        clearTimeout(comboTimer);
+        comboTimer = setTimeout(() => {
+          combo = 0;
+          $comboBadge.classList.remove('show');
+          $arena.classList.remove('fever');
+        }, 1200);
+
+        const isFever = combo >= 12;
+        $arena.classList.toggle('fever', isFever);
+        if (combo >= 2) {
+          const feverTag = (hasReward2 || hasReward1000 || hasReward200m) ? ` ×${fmtNum(feverMult())}` : '';
+          $comboBadge.textContent = isFever ? `🔥 ${combo} FEVER${feverTag}!` : `${combo} COMBO!`;
+          $comboBadge.classList.add('show');
+        }
+
+        const w = currentWeapon();
+        const isCrit = isBomb || Math.random() < 0.18;
+        let dmg;
+        if (forcedDmg && forcedDmg > B0) {
+          dmg = forcedDmg;
+        } else {
+          dmg = w.power * powerMult();
+          if (isCrit) dmg = dmg * B18 / B10;
+          if (isFever) dmg = dmg * feverMult();
+        }
+        if (dmg < B1) dmg = B1;
+
+        hp = hp - dmg;
+        if (hp < B0) hp = B0;
+        let earnedBase = dmg / B4;
+        if (earnedBase < B2) earnedBase = B2;
+        const earned = earnedBase * coinMult();
+        coins = coins + earned;
+        localStorage.setItem(K_COINS, coins.toString());
+
+        if (!isBomb) {
+          bombCharge = Math.min(100, bombCharge + 10);
+        }
+
+        playHitSound(isCrit, isBomb);
+
+        $storeWrap.classList.remove('hit');
+        void $storeWrap.offsetWidth;
+        $storeWrap.classList.add('hit');
+
+        $arena.classList.remove('shake', 'big-shake');
+        void $arena.offsetWidth;
+        $arena.classList.add(isBomb || isCrit ? 'big-shake' : 'shake');
+
+        spawnPop(x, y, isBomb ? `💣 -${fmtNum(dmg)}!` : (isCrit ? `💥 -${fmtNum(dmg)}!` : `-${fmtNum(dmg)}`), isCrit || isBomb);
+        spawnShards(x, y, isBomb ? 18 : (isCrit ? 11 : 6));
+
+        if (hp <= B0) {
+          const s = STAGES[stageIdx];
+          const bonus = stageReward(s) * coinMult();
+          coins = coins + bonus;
+          totalSmashed += 1;
+          localStorage.setItem(K_COINS, coins.toString());
+          localStorage.setItem(K_SMASHED, String(totalSmashed));
+          const awakeTags = [];
+          if (awake2) awakeTags.push('2배 각성');
+          if (awake1000) awakeTags.push('1000배 각성');
+          if (awake200m) awakeTags.push('2억배 각성');
+          if (awake5ja) awakeTags.push('5자배 각성');
+          const coinMilestone = coins >= B_GOOGOL ? ' 🌌 코인 10^100 구골 돌파!!' : (coins >= B_MURYANG ? ' 💰 코인 무량대수 돌파!!' : '');
+          $koSub.textContent = `${s.emoji} ${s.name}${awakeTags.length ? ' (' + awakeTags.join(' + ') + ')' : ''} 완파! 보너스 💥 +${fmtNum(bonus)} 코인 획득!${coinMilestone}`;
+          $koBanner.classList.add('show');
+        }
+
+        renderStoreSvg();
+        renderHud();
+        renderWeapons();
+      }
+
+      $storeTap.addEventListener('pointerdown', (e) => {
+        smash(e.clientX, e.clientY, 0, false);
+      });
+
+      $storeTap.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          smash(0, 0, 0, false);
+        }
+      });
+
+      $bombBtn.addEventListener('click', () => {
+        if (bombCharge < 100 || hp <= B0) return;
+        bombCharge = 0;
+        let dmg = stageHp(STAGES[stageIdx]) * B2 / B5;
+        if (dmg < B100) dmg = B100;
+        smash(0, 0, dmg, true);
+      });
+
+      $rebuildBtn.addEventListener('click', () => {
+        hp = stageHp(STAGES[stageIdx]);
+        combo = 0;
+        $koBanner.classList.remove('show');
+        $arena.classList.remove('fever');
+        renderStoreSvg();
+        renderHud();
+      });
+
+      $nextStageBtn.addEventListener('click', () => {
+        stageIdx = (stageIdx + 1) % STAGES.length;
+        localStorage.setItem(K_STAGE, String(stageIdx));
+        hp = stageHp(STAGES[stageIdx]);
+        combo = 0;
+        $koBanner.classList.remove('show');
+        $arena.classList.remove('fever');
+        renderStages();
+        renderStoreSvg();
+        renderHud();
+      });
+
+      $soundBtn.addEventListener('click', () => {
+        soundOn = !soundOn;
+        localStorage.setItem(K_SOUND, soundOn ? '1' : '0');
+        renderHud();
+      });
+
+      function spendUpgrade(uid, cost, apply, popText) {
+        if (typeof cost !== 'bigint') cost = BigInt(cost);
+        if (coins < cost) {
+          spawnPop(140, 100, `코인 ${fmtNum(cost - coins)} 부족!`, false);
+          return false;
+        }
+        coins = coins - cost;
+        apply();
+        localStorage.setItem(K_COINS, coins.toString());
+        playHitSound(true, false);
+        spawnPop(140, 90, popText || '업그레이드 완료!!', true);
+        renderHud();
+        renderWeapons();
+        renderUpgrades();
+        renderUpgrades1000();
+        renderUpgrades200m();
+        renderUpgrades5ja();
+        return true;
+      }
+
+      function renderUpgrades() {
+        const cards = [
+          {
+            id: 'power2', icon: '⚡', name: '2배 파워 부스트',
+            desc: '모든 무기 공격력 ×2 (영구)', cost: 25000,
+            owned: hasPower2, cls: hasPower2 ? 'owned' : ''
+          },
+          {
+            id: 'reward2', icon: '🔥', name: '2배 피버·코인 부스트',
+            desc: '피버 공격력 ×4 · 코인·완파 보상 ×2 (영구)', cost: 50000,
+            owned: hasReward2, cls: hasReward2 ? 'owned' : ''
+          },
+          {
+            id: 'awake2', icon: '🌟', name: '2배 각성 모드',
+            desc: '모든 가게 체력 ×2 · 보상 ×2', cost: 0,
+            owned: awake2, cls: awake2 ? 'active' : ''
+          }
+        ];
+
+        $upgradesList.innerHTML = cards.map(u => {
+          let meta;
+          if (u.id === 'awake2') {
+            meta = awake2
+              ? `<div class="upgrade-desc on">각성 ON! 체력 ×2 · 보상 ×2 · 다시 누르면 끄기</div>`
+              : `<div class="upgrade-desc buy">눌러서 켜기 · 가게 체력 ×2, 보상 ×2</div>`;
+          } else if (u.owned) {
+            meta = `<div class="upgrade-desc done">적용 중! ${u.desc}</div>`;
+          } else {
+            meta = `<div class="upgrade-desc buy">💥 ${fmtNum(u.cost)} · ${u.desc}</div>`;
+          }
+          return `
+            <button class="upgrade-card ${u.cls}" data-uid="${u.id}">
+              <div class="upgrade-ico">${u.icon}</div>
+              <div class="upgrade-info">
+                <div class="upgrade-name">${u.name}</div>
+                ${meta}
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        $upgradesList.querySelectorAll('.upgrade-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const uid = btn.dataset.uid;
+            if (uid === 'power2') {
+              if (hasPower2) { spawnPop(140, 100, '이미 2배 파워!!', true); return; }
+              spendUpgrade(uid, 25000, () => {
+                hasPower2 = true;
+                localStorage.setItem(K_POWER2, '1');
+              });
+            } else if (uid === 'reward2') {
+              if (hasReward2) { spawnPop(140, 100, '이미 2배 부스트!!', true); return; }
+              spendUpgrade(uid, 50000, () => {
+                hasReward2 = true;
+                localStorage.setItem(K_REWARD2, '1');
+              });
+            } else if (uid === 'awake2') {
+              awake2 = !awake2;
+              localStorage.setItem(K_AWAKE2, awake2 ? '1' : '0');
+              combo = 0;
+              $comboBadge.classList.remove('show');
+              $arena.classList.remove('fever');
+              $koBanner.classList.remove('show');
+              hp = stageHp(STAGES[stageIdx]);
+              if (awake2) {
+                playHitSound(false, true);
+                spawnPop(140, 90, '2배 각성!!', true);
+              }
+              renderStoreSvg();
+              renderHud();
+              renderUpgrades();
+            }
+          });
+        });
+      }
+
+      function renderUpgrades1000() {
+        const cards = [
+          {
+            id: 'power1000', icon: '⚡', name: '1000배 파워 부스트',
+            desc: '모든 무기 공격력 ×1,000 추가 (2배 부스트와 중첩!)', cost: 5000000,
+            owned: hasPower1000
+          },
+          {
+            id: 'reward1000', icon: '🔥', name: '1000배 피버·코인 부스트',
+            desc: '피버 공격력 ×100 추가 · 적중 코인·완파 보상 ×1,000 추가 (영구)', cost: 15000000,
+            owned: hasReward1000
+          },
+          {
+            id: 'awake1000', icon: '🌟', name: '1000배 각성 모드',
+            desc: '모든 가게 체력 ×1,000 · 보상 ×1,000', cost: 0,
+            owned: awake1000
+          }
+        ];
+
+        $upgrades1000List.innerHTML = cards.map(u => {
+          let meta;
+          let cls = 'big1000';
+          if (u.id === 'awake1000') {
+            cls += awake1000 ? ' active' : '';
+            meta = awake1000
+              ? `<div class="upgrade-desc on">1000배 각성 ON! 체력 ×1,000 · 보상 ×1,000 · 다시 누르면 끄기</div>`
+              : `<div class="upgrade-desc buy">눌러서 켜기 · 가게 체력 ×1,000, 보상 ×1,000 (무료!)</div>`;
+          } else if (u.owned) {
+            cls += ' owned';
+            meta = `<div class="upgrade-desc done">적용 중! ${u.desc}</div>`;
+          } else {
+            meta = `<div class="upgrade-desc buy">💥 ${fmtNum(u.cost)} · ${u.desc}</div>`;
+          }
+          return `
+            <button class="upgrade-card ${cls}" data-uid="${u.id}">
+              <div class="upgrade-ico">${u.icon}</div>
+              <div class="upgrade-info">
+                <div class="upgrade-name">${u.name}</div>
+                ${meta}
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        $upgrades1000List.querySelectorAll('.upgrade-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const uid = btn.dataset.uid;
+            if (uid === 'power1000') {
+              if (hasPower1000) { spawnPop(140, 100, '이미 1000배 파워!!', true); return; }
+              spendUpgrade(uid, 5000000, () => {
+                hasPower1000 = true;
+                localStorage.setItem(K_POWER1000, '1');
+              }, '1000배 파워 획득!!');
+            } else if (uid === 'reward1000') {
+              if (hasReward1000) { spawnPop(140, 100, '이미 1000배 부스트!!', true); return; }
+              spendUpgrade(uid, 15000000, () => {
+                hasReward1000 = true;
+                localStorage.setItem(K_REWARD1000, '1');
+              }, '1000배 부스트 획득!!');
+            } else if (uid === 'awake1000') {
+              awake1000 = !awake1000;
+              localStorage.setItem(K_AWAKE1000, awake1000 ? '1' : '0');
+              combo = 0;
+              $comboBadge.classList.remove('show');
+              $arena.classList.remove('fever');
+              $koBanner.classList.remove('show');
+              hp = stageHp(STAGES[stageIdx]);
+              if (awake1000) {
+                playHitSound(false, true);
+                spawnPop(140, 90, '1000배 각성!!', true);
+              }
+              renderStoreSvg();
+              renderHud();
+              renderUpgrades1000();
+            }
+          });
+        });
+      }
+
+      function renderUpgrades200m() {
+        const cards = [
+          {
+            id: 'power200m', icon: '⚡', name: '2억배 파워 부스트',
+            desc: '모든 무기 공격력 ×2억 추가 (2배·1000배와 중첩!)', cost: COST_POWER200M,
+            owned: hasPower200m
+          },
+          {
+            id: 'reward200m', icon: '🔥', name: '2억배 피버·코인 부스트',
+            desc: '피버 공격력 ×10,000 추가 · 적중 코인·완파 보상 ×2억 추가 (영구)', cost: COST_REWARD200M,
+            owned: hasReward200m
+          },
+          {
+            id: 'awake200m', icon: '🌟', name: '2억배 각성 모드',
+            desc: '모든 가게 체력 ×2억 · 보상 ×2억', cost: B0,
+            owned: awake200m
+          }
+        ];
+
+        $upgrades200mList.innerHTML = cards.map(u => {
+          let meta;
+          let cls = 'big200m';
+          if (u.id === 'awake200m') {
+            cls += awake200m ? ' active' : '';
+            meta = awake200m
+              ? `<div class="upgrade-desc on">2억배 각성 ON! 체력 ×2억 · 보상 ×2억 · 다시 누르면 끄기</div>`
+              : `<div class="upgrade-desc buy">눌러서 켜기 · 가게 체력 ×2억, 보상 ×2억 (무료!)</div>`;
+          } else if (u.owned) {
+            cls += ' owned';
+            meta = `<div class="upgrade-desc done">적용 중! ${u.desc}</div>`;
+          } else {
+            meta = `<div class="upgrade-desc buy">💥 ${fmtNum(u.cost)} · ${u.desc}</div>`;
+          }
+          return `
+            <button class="upgrade-card ${cls}" data-uid="${u.id}">
+              <div class="upgrade-ico">${u.icon}</div>
+              <div class="upgrade-info">
+                <div class="upgrade-name">${u.name}</div>
+                ${meta}
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        $upgrades200mList.querySelectorAll('.upgrade-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const uid = btn.dataset.uid;
+            if (uid === 'power200m') {
+              if (hasPower200m) { spawnPop(140, 100, '이미 2억배 파워!!', true); return; }
+              spendUpgrade(uid, COST_POWER200M, () => {
+                hasPower200m = true;
+                localStorage.setItem(K_POWER200M, '1');
+              }, '2억배 파워 획득!!');
+            } else if (uid === 'reward200m') {
+              if (hasReward200m) { spawnPop(140, 100, '이미 2억배 부스트!!', true); return; }
+              spendUpgrade(uid, COST_REWARD200M, () => {
+                hasReward200m = true;
+                localStorage.setItem(K_REWARD200M, '1');
+              }, '2억배 부스트 획득!!');
+            } else if (uid === 'awake200m') {
+              awake200m = !awake200m;
+              localStorage.setItem(K_AWAKE200M, awake200m ? '1' : '0');
+              combo = 0;
+              $comboBadge.classList.remove('show');
+              $arena.classList.remove('fever');
+              $koBanner.classList.remove('show');
+              hp = stageHp(STAGES[stageIdx]);
+              if (awake200m) {
+                playHitSound(false, true);
+                spawnPop(140, 90, '2억배 각성!!', true);
+              }
+              renderStoreSvg();
+              renderHud();
+              renderUpgrades200m();
+            }
+          });
+        });
+      }
+
+      function renderUpgrades5ja() {
+        const cards = [
+          {
+            id: 'power5ja', icon: '⚡', name: '5자배 파워 부스트',
+            desc: '모든 무기 공격력 ×5자(×5×10²⁴) 추가 (이전 부스트와 모두 중첩!)', cost: COST_POWER5JA,
+            owned: hasPower5ja
+          },
+          {
+            id: 'reward5ja', icon: '🔥', name: '5자배 피버·코인 부스트',
+            desc: '피버 공격력 ×100만 추가 · 적중 코인·완파 보상 ×5자 추가 (영구)', cost: COST_REWARD5JA,
+            owned: hasReward5ja
+          },
+          {
+            id: 'awake5ja', icon: '🌟', name: '5자배 각성 모드',
+            desc: '모든 가게 체력 ×5자 · 보상 ×5자', cost: B0,
+            owned: awake5ja
+          }
+        ];
+
+        $upgrades5jaList.innerHTML = cards.map(u => {
+          let meta;
+          let cls = 'big5ja';
+          if (u.id === 'awake5ja') {
+            cls += awake5ja ? ' active' : '';
+            meta = awake5ja
+              ? `<div class="upgrade-desc on">5자배 각성 ON! 체력 ×5자 · 보상 ×5자 · 다시 누르면 끄기</div>`
+              : `<div class="upgrade-desc buy">눌러서 켜기 · 가게 체력 ×5자, 보상 ×5자 (무료!)</div>`;
+          } else if (u.owned) {
+            cls += ' owned';
+            meta = `<div class="upgrade-desc done">적용 중! ${u.desc}</div>`;
+          } else {
+            meta = `<div class="upgrade-desc buy">💥 ${fmtNum(u.cost)} · ${u.desc}</div>`;
+          }
+          return `
+            <button class="upgrade-card ${cls}" data-uid="${u.id}">
+              <div class="upgrade-ico">${u.icon}</div>
+              <div class="upgrade-info">
+                <div class="upgrade-name">${u.name}</div>
+                ${meta}
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        $upgrades5jaList.querySelectorAll('.upgrade-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const uid = btn.dataset.uid;
+            if (uid === 'power5ja') {
+              if (hasPower5ja) { spawnPop(140, 100, '이미 5자배 파워!!', true); return; }
+              spendUpgrade(uid, COST_POWER5JA, () => {
+                hasPower5ja = true;
+                localStorage.setItem(K_POWER5JA, '1');
+              }, '5자배 파워 획득!!');
+            } else if (uid === 'reward5ja') {
+              if (hasReward5ja) { spawnPop(140, 100, '이미 5자배 부스트!!', true); return; }
+              spendUpgrade(uid, COST_REWARD5JA, () => {
+                hasReward5ja = true;
+                localStorage.setItem(K_REWARD5JA, '1');
+              }, '5자배 부스트 획득!!');
+            } else if (uid === 'awake5ja') {
+              awake5ja = !awake5ja;
+              localStorage.setItem(K_AWAKE5JA, awake5ja ? '1' : '0');
+              combo = 0;
+              $comboBadge.classList.remove('show');
+              $arena.classList.remove('fever');
+              $koBanner.classList.remove('show');
+              hp = stageHp(STAGES[stageIdx]);
+              if (awake5ja) {
+                playHitSound(false, true);
+                spawnPop(140, 90, '5자배 각성!!', true);
+              }
+              renderStoreSvg();
+              renderHud();
+              renderUpgrades5ja();
+            }
+          });
+        });
+      }
+
+      renderStages();
+      renderStoreSvg();
+      renderHud();
+      renderWeapons();
+      renderUpgrades();
+      renderUpgrades1000();
+      renderUpgrades200m();
+      renderUpgrades5ja();
+    })();
+  </script>
+</body>
+</html>
