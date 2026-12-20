@@ -595,6 +595,30 @@
     }
     .section-label.cosmic span:first-child { color: var(--cyan); }
 
+    /* 거대수 정원수배(LNGN) upgrade shop */
+    .upgrade-card.bigLNGN {
+      background: linear-gradient(135deg, rgba(47, 158, 68, 0.30), rgba(255, 212, 59, 0.16));
+      border-color: rgba(140, 233, 154, 0.55);
+    }
+    .upgrade-card.bigLNGN.owned {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(47, 158, 68, 0.42), rgba(255, 212, 59, 0.26));
+    }
+    .upgrade-card.bigLNGN.active {
+      border-color: var(--pink);
+      background: linear-gradient(135deg, rgba(255, 107, 157, 0.34), rgba(47, 158, 68, 0.44));
+    }
+    .section-label.garden span:first-child { color: #8ce99a; }
+
+    .arena.awakeLNGN {
+      border-color: rgba(140, 233, 154, 0.95);
+      box-shadow: inset 0 0 42px rgba(47, 158, 68, 0.55), 0 0 30px rgba(255, 212, 59, 0.55);
+    }
+    .arena.awakeLNGN.fever {
+      box-shadow: 0 0 34px rgba(255, 94, 58, 0.6), inset 0 0 34px rgba(140, 233, 154, 0.5);
+      border-color: rgba(255, 212, 59, 0.9);
+    }
+
     /* 2x upgrade shop */
     .upgrades-list {
       display: flex;
@@ -728,80 +752,310 @@
     </div>
     <div class="upgrades-list" id="upgrades5ja-list"></div>
 
-    <div class="hint-foot">2억배도 옛말! 5자배 무기로 구골(10¹⁰⁰) 대제국까지 와장창! 가게를 마구 탭해서 부숴버려 🔥</div>
+    <div class="section-label garden">
+      <span>🌳 거대수 정원수배 업그레이드 상점</span>
+      <span>LNGN 초월 스케일!</span>
+    </div>
+    <div class="upgrades-list" id="upgradeslngn-list"></div>
+
+    <div class="hint-foot">5자배도 옛말! 구골플렉스(10^(10^100)) → 그레이엄 수 G₆₄ → 라요의 수 → 거대수 정원수(LNGN)까지 와장창! 가게를 마구 탭해서 부숴버려 🔥</div>
   </div>
 
   <script>
     (function () {
-      // ── BigInt 안전 도구 ─────────────────────────────────────────
-      // 구형 WebView 호환을 위해 BigInt 리터럴(123n) 대신 BigInt("...")만 사용한다.
-      const B0 = BigInt(0);
-      const B1 = BigInt(1);
-      const B2 = BigInt(2);
-      const B4 = BigInt(4);
-      const B5 = BigInt(5);
-      const B10 = BigInt(10);
-      const B18 = BigInt(18);
-      const B100 = BigInt(100);
-      const B1000 = BigInt(1000);
-      const B10000 = BigInt(10000);
-      const B200M = BigInt('200000000'); // 2억
-      function B(x) { return BigInt(x); }
+      // ═══════════════════════════════════════════════════════════════════
+      // 초거대수(G) 수 체계 — 5자배 이후 '거대수 정원수(LNGN)' 초월 스케일 대응
+      //   k:0 = 정확한 BigInt (10^1000 미만 → 기존 연산과 100% 동일)
+      //   k:1 = m × 10^e         (1 ≤ m < 10, e = BigInt, e ≥ 1000)
+      //          예) 10^1000, 10^(10^100) 구골플렉스
+      //   k:2 = c × TITAN[b]^p   (G₆₄ 그레이엄 수 / 라요의 수 / LNGN 거대수 정원수)
+      //   → 10^1000 이상에서는 BigInt 문자열·곱셈을 하지 않고 지수/거대수 표기로 처리해 느려지지 않는다.
+      // ═══════════════════════════════════════════════════════════════════
+      const CAP = 1000; // k:0 정확 BigInt 최대 자릿수
       function zerosStr(n) { return n > 0 ? new Array(n + 1).join('0') : ''; }
-      const B_MURYANG = BigInt('1' + zerosStr(68)); // 10^68 무량대수
-      const B5JA = BigInt('5' + zerosStr(24));     // 5자 = 5×10^24
-      const B_FEVER5JA = BigInt('1000000');        // 100만
-      const B_GOOGOL = BigInt('1' + zerosStr(100)); // 10^100 구골
+      const BI0 = BigInt(0), BI1 = BigInt(1), BI2 = BigInt(2), BI4 = BigInt(4), BI5 = BigInt(5), BI10 = BigInt(10);
+      const BI_CAP = BigInt('1' + zerosStr(CAP)); // 10^1000
+      const BI_E_MIN = BigInt(CAP);
+      const BI_1E15 = BigInt('1000000000000000');
+      const BI_20 = BigInt(20);
+      const BI_8 = BigInt(8);
+      const TITAN_NAMES = ['G₆₄', '라요', 'LNGN'];
+      const TITAN_SUP = { 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶' };
 
-      // 저장값이 "2098401985764", "2.098e12", "1,234", 2.098e12 같은 형태여도 안전하게 BigInt로 변환
-      function toBigInt(raw, def) {
-        if (typeof raw === 'bigint') return raw;
-        if (raw === null || raw === undefined) return def;
-        if (typeof raw === 'number') {
-          if (!isFinite(raw)) return def;
-          return BigInt(Math.round(raw));
+      function gZero() { return { k: 0, v: BI0 }; }
+      function gFromBig(v) {
+        if (v <= BI0) return { k: 0, v: BI0 };
+        if (v < BI_CAP) return { k: 0, v: v };
+        return sciFromDigits(v.toString());
+      }
+      function sciFromDigits(s) {
+        let t = String(s);
+        let i = 0;
+        while (i < t.length - 1 && t.charAt(i) === '0') i++;
+        t = t.slice(i);
+        if (t.length <= CAP) return { k: 0, v: BigInt(t) };
+        const take = t.slice(0, 15);
+        let m = Number(take) / Math.pow(10, take.length - 1);
+        let e = BigInt(t.length - 1);
+        if (m >= 10) { m /= 10; e += BI1; }
+        if (m < 1) { m *= 10; e -= BI1; }
+        return { k: 1, m: m, e: e };
+      }
+      function gs(str) {
+        let s = String(str).replace(/[^0-9]/g, '');
+        let i = 0;
+        while (i < s.length - 1 && s.charAt(i) === '0') i++;
+        s = s.slice(i);
+        if (!s) return gZero();
+        if (s.length <= CAP) return { k: 0, v: BigInt(s) };
+        return sciFromDigits(s);
+      }
+      function sciToK0(m, eNum) {
+        if (eNum < 0) return gZero();
+        const s = m.toPrecision(15).replace('.', '');
+        if (eNum >= 14) return gFromBig(BigInt(s + zerosStr(eNum - 14)));
+        let v = BigInt(s.slice(0, eNum + 1));
+        if (s.charAt(eNum + 1) >= '5') v += BI1;
+        return gFromBig(v);
+      }
+      function gFromSci(m, e) {
+        if (!(m > 0)) return gZero();
+        if (e < BI_E_MIN) return sciToK0(m, Number(e));
+        return { k: 1, m: m, e: e };
+      }
+      function normSci(m, e) {
+        if (!(m > 0)) return gZero();
+        if (m >= 10 || m < 1) {
+          const p = Math.floor(Math.log10(m));
+          if (p !== 0) { m = m / Math.pow(10, p); e += BigInt(p); }
+          if (m >= 10) { m /= 10; e += BI1; }
+          else if (m < 1) { m *= 10; e -= BI1; }
         }
-        if (typeof raw === 'boolean') return raw ? B1 : B0;
-        let s = String(raw).trim().replace(/,/g, '').replace(/\s+/g, '');
-        if (!s) return def;
-        let neg = false;
-        if (s.charAt(0) === '-') { neg = true; s = s.slice(1); }
-        else if (s.charAt(0) === '+') { s = s.slice(1); }
-        const m = s.match(/^(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/);
-        if (!m) {
-          const lead = s.match(/^\d+/);
-          if (!lead) return def;
-          try { return BigInt(lead[0]); } catch (e) { return def; }
+        if (e < BI0) return gZero();
+        return gFromSci(m, e);
+      }
+      function gTitan(b, p, c) { return { k: 2, c: c || G1, b: b, p: p || 1 }; }
+
+      // ── 상수 ─────────────────────────────────────────────────────────
+      const G0 = { k: 0, v: BI0 };
+      const G1 = { k: 0, v: BI1 };
+      const G2 = { k: 0, v: BI2 };
+      const G4 = { k: 0, v: BI4 };
+      const G5 = { k: 0, v: BI5 };
+      const G10 = { k: 0, v: BI10 };
+      const G18 = { k: 0, v: BigInt(18) };
+      const G100 = { k: 0, v: BigInt(100) };
+      const G1000 = { k: 0, v: BigInt(1000) };
+      const G10000 = { k: 0, v: BigInt(10000) };
+      const G200M = { k: 0, v: BigInt('200000000') };
+      const G5JA = { k: 0, v: BigInt('5' + zerosStr(24)) };
+      const G_FEVER5JA = { k: 0, v: BigInt('1000000') };
+      const G_FEVER_LNGN = { k: 0, v: BigInt('100000000') }; // 1억
+      const G_GOOGOL = { k: 0, v: BigInt('1' + zerosStr(100)) };
+      const G_MURYANG = { k: 0, v: BigInt('1' + zerosStr(68)) };
+      // ── 초월 스케일 상수 ──────────────────────────────────────────────
+      const G_GOOGOLPLEX = { k: 1, m: 1, e: BigInt('1' + zerosStr(100)) }; // 10^(10^100)
+      const G_G64 = { k: 2, c: G1, b: 0, p: 1 };   // 그레이엄 수 G₆₄
+      const G_RAYO = { k: 2, c: G1, b: 1, p: 1 };  // 라요의 수
+      const G_LNGN = { k: 2, c: G1, b: 2, p: 1 };  // 거대수 정원수 (Large Number Garden Number)
+      const COST_POWER_LNGN = { k: 0, v: BigInt('1' + zerosStr(142)) };  // 1×10^142
+      const COST_REWARD_LNGN = { k: 0, v: BigInt('2' + zerosStr(142)) }; // 2×10^142
+
+      // ── 연산 ─────────────────────────────────────────────────────────
+      function gIsZero(a) { a = toG(a); return a.k === 0 && a.v === BI0; }
+      function gCmp(a, b) {
+        a = toG(a); b = toG(b);
+        if (a.k === 0 && b.k === 0) return a.v < b.v ? -1 : (a.v > b.v ? 1 : 0);
+        if (a.k === 2 || b.k === 2) {
+          if (a.k === 2 && b.k === 2) {
+            if (a.b !== b.b) return a.b < b.b ? -1 : 1;
+            if (a.p !== b.p) return a.p < b.p ? -1 : 1;
+            return gCmp(a.c, b.c);
+          }
+          return a.k === 2 ? 1 : -1;
         }
-        const intPart = m[1];
-        const fracPart = m[2] || '';
-        const exp = m[3] ? parseInt(m[3], 10) : 0;
-        if (!isFinite(exp) || exp > 10000 || exp < -10000) return def;
-        const digits = intPart + fracPart;
-        const pointPos = intPart.length + exp;
-        if (pointPos > 10000 || pointPos < -10000) return def;
-        let intDigits, fracDigits;
-        if (pointPos <= 0) {
-          intDigits = '0';
-          fracDigits = zerosStr(-pointPos) + digits;
-        } else if (pointPos >= digits.length) {
-          intDigits = digits + zerosStr(pointPos - digits.length);
-          fracDigits = '';
-        } else {
-          intDigits = digits.slice(0, pointPos);
-          fracDigits = digits.slice(pointPos);
+        if (a.k !== b.k) return a.k === 1 ? 1 : -1;
+        if (a.e !== b.e) return a.e < b.e ? -1 : 1;
+        return a.m < b.m ? -1 : (a.m > b.m ? 1 : 0);
+      }
+      function toSci(a) {
+        if (a.k === 1) return { m: a.m, e: a.e };
+        if (a.v < BI_1E15) {
+          let m = Number(a.v);
+          let e = BI0;
+          if (m <= 0) return { m: 0, e: BI0 };
+          while (m >= 10) { m /= 10; e += BI1; }
+          return { m: m, e: e };
         }
-        intDigits = intDigits.replace(/^0+/, '') || '0';
-        try {
-          let val = BigInt(intDigits);
-          if (fracDigits && fracDigits.charAt(0) >= '5') val = val + B1;
-          return neg ? -val : val;
-        } catch (e) {
-          return def;
+        const s = a.v.toString();
+        const take = s.slice(0, 15);
+        return { m: Number(take) / Math.pow(10, take.length - 1), e: BigInt(s.length - 1) };
+      }
+      function gMul(a, b) {
+        a = toG(a); b = toG(b);
+        if (gIsZero(a) || gIsZero(b)) return gZero();
+        if (a.k === 2 || b.k === 2) {
+          if (a.k === 2 && b.k === 2) {
+            if (a.b === b.b) return { k: 2, c: gMul(a.c, b.c), b: a.b, p: a.p + b.p };
+            return gCmp(a, b) >= 0 ? a : b;
+          }
+          const t = a.k === 2 ? a : b;
+          const o = a.k === 2 ? b : a;
+          return { k: 2, c: gMul(t.c, o), b: t.b, p: t.p };
         }
+        if (a.k === 0 && b.k === 0) return gFromBig(a.v * b.v);
+        const sa = toSci(a), sb = toSci(b);
+        return normSci(sa.m * sb.m, sa.e + sb.e);
+      }
+      function gAdd(a, b) {
+        a = toG(a); b = toG(b);
+        if (gIsZero(a)) return b;
+        if (gIsZero(b)) return a;
+        if (a.k === 2 || b.k === 2) {
+          if (a.k === 2 && b.k === 2 && a.b === b.b && a.p === b.p) {
+            return { k: 2, c: gAdd(a.c, b.c), b: a.b, p: a.p };
+          }
+          return gCmp(a, b) >= 0 ? a : b;
+        }
+        if (a.k === 0 && b.k === 0) return gFromBig(a.v + b.v);
+        let sa = toSci(a), sb = toSci(b);
+        if (sa.e < sb.e) { const t = sa; sa = sb; sb = t; }
+        const d = sa.e - sb.e;
+        if (d > BI_20) return gFromSci(sa.m, sa.e);
+        const m = sa.m + sb.m / Math.pow(10, Number(d));
+        return normSci(m, sa.e);
+      }
+      function gSub(a, b) { // a ≥ b 가정, 결과는 0 이상
+        a = toG(a); b = toG(b);
+        if (gIsZero(b)) return a;
+        if (a.k === 2 || b.k === 2) {
+          if (a.k === 2 && b.k === 2 && a.b === b.b && a.p === b.p) {
+            const c = gSub(a.c, b.c);
+            if (gIsZero(c)) return gZero();
+            return { k: 2, c: c, b: a.b, p: a.p };
+          }
+          return gCmp(a, b) > 0 ? a : gZero();
+        }
+        if (a.k === 0 && b.k === 0) {
+          const d = a.v - b.v;
+          return d <= BI0 ? gZero() : gFromBig(d);
+        }
+        const sa = toSci(a), sb = toSci(b);
+        const d = sa.e - sb.e;
+        if (d < BI0) return gZero();
+        if (d > BI_20) return gFromSci(sa.m, sa.e);
+        const m = sa.m - sb.m / Math.pow(10, Number(d));
+        if (!(m > 0)) return gZero();
+        return normSci(m, sa.e);
+      }
+      function gDiv(a, b) { // a ÷ b — k0끼리는 기존 BigInt 정수 나눗셈(몫)과 동일
+        a = toG(a); b = toG(b);
+        if (gIsZero(a) || gIsZero(b)) return gZero();
+        if (a.k === 0 && b.k === 0) return gFromBig(a.v / b.v);
+        if (a.k === 2 || b.k === 2) {
+          if (a.k === 2 && b.k === 2) {
+            if (a.b === b.b) {
+              if (a.p > b.p) {
+                const q = gDiv(a.c, b.c);
+                return { k: 2, c: gIsZero(q) ? G1 : q, b: a.b, p: a.p - b.p };
+              }
+              if (a.p === b.p) return gDiv(a.c, b.c);
+            }
+            return gZero();
+          }
+          if (a.k === 2) {
+            const q = gDiv(a.c, b);
+            return { k: 2, c: gIsZero(q) ? G1 : q, b: a.b, p: a.p };
+          }
+          return gZero();
+        }
+        const sa = toSci(a), sb = toSci(b);
+        const e = sa.e - sb.e;
+        if (e < BI0) {
+          const m0 = sa.m / sb.m;
+          if (e === -BI1 && m0 >= 10) return normSci(m0, e);
+          return gZero();
+        }
+        return normSci(sa.m / sb.m, e);
+      }
+      function gLog10Ratio(a, b) { // a ≥ b > 0 → log10(a/b), 차이가 크면 Infinity
+        if (a.k === 2 || b.k === 2) {
+          if (a.k === 2 && b.k === 2 && a.b === b.b && a.p === b.p) return gLog10Ratio(a.c, b.c);
+          if (a.k === 2 && b.k === 2) return gCmp(a, b) > 0 ? Infinity : -Infinity;
+          return a.k === 2 ? Infinity : -Infinity;
+        }
+        const sa = toSci(a), sb = toSci(b);
+        const d = sa.e - sb.e;
+        if (d > BI_8) return Infinity;
+        if (d < -BI_8) return -Infinity;
+        const r = Number(d) + Math.log10(sa.m / sb.m);
+        if (r > 8) return Infinity;
+        if (r < -8) return -Infinity;
+        return r;
+      }
+      function gRatioPermille(hpG, maxHpG) {
+        if (gIsZero(maxHpG) || gIsZero(hpG)) return 0;
+        if (gCmp(hpG, maxHpG) >= 0) return 1000;
+        const d = gLog10Ratio(maxHpG, hpG);
+        if (!isFinite(d) || d > 3.001) return 0;
+        let pm = Math.floor(Math.pow(10, -d) * 1000 + 1e-9);
+        if (pm < 0) pm = 0;
+        if (pm > 1000) pm = 1000;
+        return pm;
       }
 
-      // ── 큰 수 포맷: 만·억·조·경·해·자·양·구·간·정·재·극·항하사·아승기·나유타·불가사의·무량대수 → 그 이상은 a×10^n ──
+      // ── 저장/불러오기 직렬화 ───────────────────────────────────────────
+      function gSaveStr(g) {
+        if (g.k === 0) return g.v.toString();
+        if (g.k === 1) return String(g.m) + 'e' + g.e.toString();
+        return 'T' + g.b + 'p' + g.p + ':' + gSaveStr(g.c);
+      }
+      function gParse(raw) {
+        if (raw === null || raw === undefined) return gZero();
+        if (typeof raw === 'object' && raw.k !== undefined) return raw;
+        let s = String(raw).trim().replace(/,/g, '').replace(/\s+/g, '');
+        if (!s) return gZero();
+        if (s.charAt(0) === '-') s = s.slice(1);
+        else if (s.charAt(0) === '+') s = s.slice(1);
+        if (s.charAt(0) === 'T') {
+          const mt = s.match(/^T(\d+)p(\d+):(.+)$/);
+          if (mt) {
+            const c = gParse(mt[3]);
+            const b = parseInt(mt[1], 10);
+            const p = parseInt(mt[2], 10);
+            if (b >= 0 && b < TITAN_NAMES.length && p >= 1 && !gIsZero(c)) return { k: 2, c: c, b: b, p: p };
+          }
+          return gZero();
+        }
+        const mg = s.match(/^(\d+)(?:\.(\d+))?[eE]([+-]?\d+)$/);
+        if (mg) {
+          let m = Number(mg[1] + (mg[2] ? '.' + mg[2] : ''));
+          let e;
+          try { e = BigInt(mg[3]); } catch (err) { return gZero(); }
+          if (!isFinite(m) || m <= 0) return gZero();
+          const p = Math.floor(Math.log10(m));
+          if (p !== 0) { m = m / Math.pow(10, p); e += BigInt(p); }
+          if (m >= 10) { m /= 10; e += BI1; }
+          if (m < 1) { m *= 10; e -= BI1; }
+          if (e < BI0) return gZero();
+          return gFromSci(m, e);
+        }
+        const dig = s.match(/^(\d+)/);
+        if (!dig) return gZero();
+        return gs(dig[1]);
+      }
+      function toG(v) {
+        if (v && typeof v === 'object' && v.k !== undefined) return v;
+        if (typeof v === 'bigint') return gFromBig(v);
+        if (typeof v === 'number') {
+          if (!isFinite(v) || v <= 0) return gZero();
+          return gFromBig(BigInt(Math.round(v)));
+        }
+        if (typeof v === 'boolean') return v ? G1 : gZero();
+        return gParse(v);
+      }
+
+      // ── 표시 포맷: 만·억·조…무량대수 → ×10^e → 10^(10^100) → G₆₄/라요/LNGN ──
       const UNITS = ['', '만', '억', '조', '경', '해', '자', '양', '구', '간', '정', '재', '극', '항하사', '아승기', '나유타', '불가사의', '무량대수'];
       function commaDigits(s) {
         let out = '';
@@ -811,46 +1065,70 @@
         }
         return out;
       }
-      function fmtNum(v) {
-        let n = (typeof v === 'bigint') ? v : toBigInt(v, B0);
-        const neg = n < B0;
-        if (neg) n = -n;
+      function fmtBigCore(n) {
         const s = n.toString();
-        let out;
-        if (s.length <= 4) {
-          out = commaDigits(s);
-        } else {
-          const exp = s.length - 1;
-          const unitIdx = Math.floor(exp / 4);
-          if (unitIdx >= UNITS.length) {
-            let mant = s.charAt(0);
-            const frac = s.slice(1, 3).replace(/0+$/, '');
-            if (frac) mant += '.' + frac;
-            out = mant + '×10^' + exp;
-          } else {
-            const unitPow = unitIdx * 4;
-            let whole = s.slice(0, s.length - unitPow);
-            const rest = s.slice(s.length - unitPow);
-            if (whole.length > 2) {
-              if (rest.charAt(0) >= '5') whole = (BigInt(whole) + B1).toString();
-              out = commaDigits(whole) + UNITS[unitIdx];
-            } else {
-              let r2 = rest.slice(0, 2);
-              while (r2.length < 2) r2 += '0';
-              let decNum = parseInt(r2, 10);
-              if (rest.length > 2 && rest.charAt(2) >= '5') decNum += 1;
-              if (decNum >= 100) {
-                whole = (BigInt(whole) + B1).toString();
-                decNum -= 100;
-              }
-              let decStr = String(decNum);
-              while (decStr.length < 2) decStr = '0' + decStr;
-              decStr = decStr.replace(/0+$/, '');
-              out = whole + (decStr ? '.' + decStr : '') + UNITS[unitIdx];
-            }
-          }
+        if (s.length <= 4) return commaDigits(s);
+        const exp = s.length - 1;
+        const unitIdx = Math.floor(exp / 4);
+        if (unitIdx >= UNITS.length) {
+          let mant = s.charAt(0);
+          const frac = s.slice(1, 3).replace(/0+$/, '');
+          if (frac) mant += '.' + frac;
+          return mant + '×10^' + exp;
         }
-        return (neg ? '-' : '') + out;
+        const unitPow = unitIdx * 4;
+        let whole = s.slice(0, s.length - unitPow);
+        const rest = s.slice(s.length - unitPow);
+        if (whole.length > 2) {
+          if (rest.charAt(0) >= '5') whole = (BigInt(whole) + BI1).toString();
+          return commaDigits(whole) + UNITS[unitIdx];
+        }
+        let r2 = rest.slice(0, 2);
+        while (r2.length < 2) r2 += '0';
+        let decNum = parseInt(r2, 10);
+        if (rest.length > 2 && rest.charAt(2) >= '5') decNum += 1;
+        if (decNum >= 100) {
+          whole = (BigInt(whole) + BI1).toString();
+          decNum -= 100;
+        }
+        let decStr = String(decNum);
+        while (decStr.length < 2) decStr = '0' + decStr;
+        decStr = decStr.replace(/0+$/, '');
+        return whole + (decStr ? '.' + decStr : '') + UNITS[unitIdx];
+      }
+      function fmtExp(e) {
+        const s = e.toString();
+        if (s.length <= 12) return s;
+        if (/^10+$/.test(s)) return '10^' + (s.length - 1);
+        return fmtBigCore(e);
+      }
+      function fmtNum(v) {
+        const g = toG(v);
+        if (g.k === 0) return fmtBigCore(g.v);
+        if (g.k === 1) {
+          let m = g.m, e = g.e;
+          let r2 = Math.round(m * 100);
+          if (r2 >= 1000) { r2 = 100; e = e + BI1; }
+          let mStr;
+          if (r2 === 100) {
+            mStr = '1';
+          } else {
+            const whole = Math.floor(r2 / 100);
+            let frac = String(r2 % 100);
+            while (frac.length < 2) frac = '0' + frac;
+            frac = frac.replace(/0+$/, '');
+            mStr = whole + (frac ? '.' + frac : '');
+          }
+          const eStr = fmtExp(e);
+          const expPart = /^\d+$/.test(eStr) ? eStr : '(' + eStr + ')';
+          if (mStr === '1') return '10^' + expPart;
+          return mStr + '×10^' + expPart;
+        }
+        const nm = TITAN_NAMES[g.b] || 'TITAN';
+        const sup = g.p > 1 ? (TITAN_SUP[g.p] || ('^' + g.p)) : '';
+        const base = nm + sup;
+        if (g.c.k === 0 && g.c.v === BI1) return base;
+        return fmtNum(g.c) + '×' + base;
       }
 
       const STAGES = [
@@ -859,8 +1137,8 @@
           name: '호매실분식',
           emoji: '🍡',
           sign: '호매실분식 · 진밀새콤케티',
-          maxHp: B(400),
-          reward: B(120),
+          maxHp: gs('400'),
+          reward: gs('120'),
           roof: '#ff5e3a',
           wall: '#fff0d6',
           signBg: '#ff3b30',
@@ -872,8 +1150,8 @@
           name: '24시 편의점',
           emoji: '🏪',
           sign: '24시 꾸러기 편의점',
-          maxHp: B(1100),
-          reward: B(320),
+          maxHp: gs('1100'),
+          reward: gs('320'),
           roof: '#38d9a9',
           wall: '#e6fcf5',
           signBg: '#12b886',
@@ -885,8 +1163,8 @@
           name: '전자제품 마트',
           emoji: '📱',
           sign: '최신폰 · 전자커튼 마트',
-          maxHp: B(3200),
-          reward: B(900),
+          maxHp: gs('3200'),
+          reward: gs('900'),
           roof: '#4c6ef5',
           wall: '#edf2ff',
           signBg: '#364fc7',
@@ -898,8 +1176,8 @@
           name: '포인트 금고',
           emoji: '🏦',
           sign: '10^100 포인트 은행',
-          maxHp: B(9000),
-          reward: B(2600),
+          maxHp: gs('9000'),
+          reward: gs('2600'),
           roof: '#fab005',
           wall: '#fff9db',
           signBg: '#e67700',
@@ -911,8 +1189,8 @@
           name: '마동석 대성',
           emoji: '🏰',
           sign: 'S11+++++++++ 쉐프 성',
-          maxHp: B(28000),
-          reward: B(8500),
+          maxHp: gs('28000'),
+          reward: gs('8500'),
           roof: '#ae3ec9',
           wall: '#f8f0fc',
           signBg: '#862e9c',
@@ -924,8 +1202,8 @@
           name: '마동석 2배 본점',
           emoji: '🥊',
           sign: '마동석 SSS+ 2배 본점',
-          maxHp: B(140000),
-          reward: B(45000),
+          maxHp: gs('140000'),
+          reward: gs('45000'),
           roof: '#e03131',
           wall: '#fff5f5',
           signBg: '#c92a2a',
@@ -937,8 +1215,8 @@
           name: '우주 정거장 마트',
           emoji: '🛸',
           sign: '우주 정거장 마트',
-          maxHp: B(700000),
-          reward: B(220000),
+          maxHp: gs('700000'),
+          reward: gs('220000'),
           roof: '#5f3dc4',
           wall: '#f3f0ff',
           signBg: '#3b5bdb',
@@ -950,8 +1228,8 @@
           name: '은하계 10¹⁰⁰ 금고',
           emoji: '💎',
           sign: '은하계 10^100 금고',
-          maxHp: B(3500000),
-          reward: B(1100000),
+          maxHp: gs('3500000'),
+          reward: gs('1100000'),
           roof: '#0c8599',
           wall: '#e3fafc',
           signBg: '#0b7285',
@@ -963,8 +1241,8 @@
           name: '빅뱅 2배 우주 본사',
           emoji: '🌌',
           sign: '빅뱅 2배 우주 본사',
-          maxHp: B(20000000),
-          reward: B(6000000),
+          maxHp: gs('20000000'),
+          reward: gs('6000000'),
           roof: '#6741d9',
           wall: '#ede9fe',
           signBg: '#f08c00',
@@ -976,8 +1254,8 @@
           name: '다중우주 마트',
           emoji: '🪐',
           sign: '다중우주 마트',
-          maxHp: B(200000000),
-          reward: B(80000000),
+          maxHp: gs('200000000'),
+          reward: gs('80000000'),
           roof: '#7048e8',
           wall: '#f3f0ff',
           signBg: '#5f3dc4',
@@ -989,8 +1267,8 @@
           name: '1000배 마동석 우주제국',
           emoji: '🥊',
           sign: '1000배 마동석 우주제국',
-          maxHp: B(2500000000),
-          reward: B(1000000000),
+          maxHp: gs('2500000000'),
+          reward: gs('1000000000'),
           roof: '#f76707',
           wall: '#fff4e6',
           signBg: '#d9480f',
@@ -1002,8 +1280,8 @@
           name: '무한 10¹⁰⁰ 차원 금고',
           emoji: '💎',
           sign: '무한 10^100 차원 금고',
-          maxHp: B(30000000000),
-          reward: B(12000000000),
+          maxHp: gs('30000000000'),
+          reward: gs('12000000000'),
           roof: '#0ca678',
           wall: '#e6fcf5',
           signBg: '#087f5b',
@@ -1015,8 +1293,8 @@
           name: '1000배 우주 종결 본사',
           emoji: '👑',
           sign: '1000배 우주 종결 본사',
-          maxHp: B(400000000000),
-          reward: B(150000000000),
+          maxHp: gs('400000000000'),
+          reward: gs('150000000000'),
           roof: '#d6336c',
           wall: '#fff0f6',
           signBg: '#a61e4d',
@@ -1028,8 +1306,8 @@
           name: '2억배 빅뱅 핵',
           emoji: '🌌',
           sign: '2억배 빅뱅 핵',
-          maxHp: B('10000000000000000'),   // 1경
-          reward: B('4000000000000000'),   // 4,000조
+          maxHp: gs('10000000000000000'),   // 1경
+          reward: gs('4000000000000000'),   // 4,000조
           roof: '#5f3dc4',
           wall: '#ede9fe',
           signBg: '#364fc7',
@@ -1041,8 +1319,8 @@
           name: '2억배 마동석 신계 본점',
           emoji: '🥊',
           sign: '2억배 마동석 신계 본점',
-          maxHp: B('5000000000000000000'), // 500경
-          reward: B('2000000000000000000'), // 200경
+          maxHp: gs('5000000000000000000'), // 500경
+          reward: gs('2000000000000000000'), // 200경
           roof: '#e8590c',
           wall: '#fff4e6',
           signBg: '#c92a2a',
@@ -1054,8 +1332,8 @@
           name: '10¹⁰⁰ 구골 차원 금고',
           emoji: '💎',
           sign: '10^100 구골 차원 금고',
-          maxHp: B('200000000000000000000'), // 2해
-          reward: B('80000000000000000000'),  // 8,000경
+          maxHp: gs('200000000000000000000'), // 2해
+          reward: gs('80000000000000000000'),  // 8,000경
           roof: '#0ca678',
           wall: '#e6fcf5',
           signBg: '#087f5b',
@@ -1067,8 +1345,8 @@
           name: '피클과 건호 무량대수 대우주',
           emoji: '👑',
           sign: '피클과 건호 무량대수 대우주',
-          maxHp: B('10000000000000000000000'), // 100해
-          reward: B('4000000000000000000000'),  // 40해
+          maxHp: gs('10000000000000000000000'), // 100해
+          reward: gs('4000000000000000000000'),  // 40해
           roof: '#d6336c',
           wall: '#fff0f6',
           signBg: '#862e9c',
@@ -1080,8 +1358,8 @@
           name: '5자배 초신성 상점',
           emoji: '⚡',
           sign: '5자배 초신성 상점',
-          maxHp: B('1' + zerosStr(48)), // 1극
-          reward: B('4' + zerosStr(46)), // 400재
+          maxHp: gs('1' + zerosStr(48)), // 1극
+          reward: gs('4' + zerosStr(46)), // 400재
           roof: '#0ea5e9',
           wall: '#e7f5ff',
           signBg: '#1971c2',
@@ -1093,8 +1371,8 @@
           name: '5자배 마동석 창조주 본점',
           emoji: '🥊',
           sign: '5자배 마동석 창조주 본점',
-          maxHp: B('5' + zerosStr(52)), // 5항하사
-          reward: B('2' + zerosStr(52)), // 2항하사
+          maxHp: gs('5' + zerosStr(52)), // 5항하사
+          reward: gs('2' + zerosStr(52)), // 2항하사
           roof: '#e8590c',
           wall: '#fff4e6',
           signBg: '#c92a2a',
@@ -1106,8 +1384,8 @@
           name: '무량대수 끝판 금고',
           emoji: '🌌',
           sign: '무량대수 끝판 금고',
-          maxHp: B('1' + zerosStr(64)), // 1불가사의
-          reward: B('4' + zerosStr(63)), // 4,000나유타
+          maxHp: gs('1' + zerosStr(64)), // 1불가사의
+          reward: gs('4' + zerosStr(63)), // 4,000나유타
           roof: '#5f3dc4',
           wall: '#f3f0ff',
           signBg: '#3b5bdb',
@@ -1119,37 +1397,95 @@
           name: '피클과 건호 구골(10¹⁰⁰) 대제국',
           emoji: '👑',
           sign: '피클과 건호 구골 대제국',
-          maxHp: B('1' + zerosStr(68)), // 1무량대수
-          reward: B('4' + zerosStr(67)), // 4,000불가사의
+          maxHp: gs('1' + zerosStr(68)), // 1무량대수
+          reward: gs('4' + zerosStr(67)), // 4,000불가사의
           roof: '#d6336c',
           wall: '#fff0f6',
           signBg: '#862e9c',
           accent: '#ffd43b',
           windowText: '구골 10¹⁰⁰ 대제국'
+        },
+        // ── 🌳 거대수 정원수배(LNGN) 신규 초월 보스 가게 4개 ──
+        {
+          id: 'googolplexvault',
+          name: '구골플렉스 금고',
+          emoji: '💰',
+          sign: '구골플렉스 금고',
+          maxHp: gMul(G2, G_GOOGOLPLEX), // 2×10^(10^100)
+          reward: G_GOOGOLPLEX,          // 10^(10^100)
+          roof: '#0b7285',
+          wall: '#e3fafc',
+          signBg: '#0c8599',
+          accent: '#ffe066',
+          windowText: '구골플렉스 금고'
+        },
+        {
+          id: 'grahamgate',
+          name: '그레이엄 수(G₆₄) 차원문',
+          emoji: '🌀',
+          sign: '그레이엄 수(G₆₄) 차원문',
+          maxHp: gTitan(0, 1, G2), // 2×G₆₄
+          reward: G_G64,           // G₆₄
+          roof: '#5f3dc4',
+          wall: '#f3f0ff',
+          signBg: '#3b5bdb',
+          accent: '#ffd43b',
+          windowText: 'G₆₄ 차원문'
+        },
+        {
+          id: 'rayotemple',
+          name: '라요의 수 무한 성전',
+          emoji: '♾️',
+          sign: '라요의 수 무한 성전',
+          maxHp: gTitan(1, 1, G2), // 2×라요
+          reward: G_RAYO,          // 라요
+          roof: '#862e9c',
+          wall: '#f8f0fc',
+          signBg: '#6741d9',
+          accent: '#ffa8a8',
+          windowText: '무한 성전 보스'
+        },
+        {
+          id: 'lngnhq',
+          name: '거대수 정원수(LNGN) 절대 본사',
+          emoji: '🌳',
+          sign: '거대수 정원수(LNGN) 절대 본사',
+          maxHp: gTitan(2, 1, G2), // 2×LNGN
+          reward: G_LNGN,          // LNGN
+          roof: '#2f9e44',
+          wall: '#ebfbee',
+          signBg: '#2b8a3e',
+          accent: '#ffd43b',
+          windowText: 'LNGN 절대 본사'
         }
       ];
 
       const WEAPONS = [
-        { id: 'hammer', name: '고무망치', icon: '🔨', power: B(15), cost: B(0) },
-        { id: 'bat', name: '알루미늄 빠따', icon: '🏏', power: B(45), cost: B(150) },
-        { id: 'thor', name: '번개 해머', icon: '⚡', power: B(160), cost: B(700) },
-        { id: 'fist', name: '마동석 주먹', icon: '🥊', power: B(550), cost: B(2800) },
-        { id: 'meteor', name: '우주 메테오', icon: '☄️', power: B(2200), cost: B(10000) },
-        { id: 'twin', name: '2배 쌍메테오', icon: '☄️☄️', power: B(5500), cost: B(35000) },
-        { id: 'blackhole', name: '블랙홀 펀치', icon: '🕳️', power: B(14000), cost: B(150000) },
-        { id: 'bigbang', name: '빅뱅 빔', icon: '💥', power: B(36000), cost: B(600000) },
-        { id: 'galaxyboom', name: '은하 대폭발', icon: '🌌', power: B(250000), cost: B(10000000) },
-        { id: 'bolt1000', name: '1000배 번개 주먹', icon: '⚡', power: B(3500000), cost: B(150000000) },
-        { id: 'dimension', name: '차원 붕괴 캐논', icon: '🌀', power: B(50000000), cost: B(2500000000) },
-        { id: 'finalhammer', name: '1000배 우주 종결 망치', icon: '👑', power: B(700000000), cost: B(40000000000) },
-        { id: 'godfist200m', name: '2억배 신의 주먹', icon: '⚡', power: B('20000000000'), cost: B('500000000000') },
-        { id: 'comet200m', name: '차원 소멸 혜성', icon: '☄️', power: B('500000000000'), cost: B('15000000000000') },
-        { id: 'resetcannon200m', name: '빅뱅 리셋 캐논', icon: '🌀', power: B('10000000000000000'), cost: B('300000000000000') },
-        { id: 'finalhammer200m', name: '2억배 무량대수 종결 망치', icon: '👑', power: B('500000000000000000'), cost: B('150000000000000000') },
-        { id: 'creatorfist5ja', name: '5자배 창조주 주먹', icon: '⚡', power: B('1' + zerosStr(32)), cost: B('5' + zerosStr(45)) },
-        { id: 'muryangstar5ja', name: '무량대수 붕괴 별', icon: '☄️', power: B('5' + zerosStr(44)), cost: B('1' + zerosStr(50)) },
-        { id: 'googolreset5ja', name: '10¹⁰⁰ 구골 리셋 포', icon: '🌀', power: B('1' + zerosStr(56)), cost: B('1' + zerosStr(62)) },
-        { id: 'creatorhammer5ja', name: '5자배 우주 창조 망치', icon: '👑', power: B('1' + zerosStr(68)), cost: B('1' + zerosStr(72)) }
+        { id: 'hammer', name: '고무망치', icon: '🔨', power: gs('15'), cost: gs('0') },
+        { id: 'bat', name: '알루미늄 빠따', icon: '🏏', power: gs('45'), cost: gs('150') },
+        { id: 'thor', name: '번개 해머', icon: '⚡', power: gs('160'), cost: gs('700') },
+        { id: 'fist', name: '마동석 주먹', icon: '🥊', power: gs('550'), cost: gs('2800') },
+        { id: 'meteor', name: '우주 메테오', icon: '☄️', power: gs('2200'), cost: gs('10000') },
+        { id: 'twin', name: '2배 쌍메테오', icon: '☄️☄️', power: gs('5500'), cost: gs('35000') },
+        { id: 'blackhole', name: '블랙홀 펀치', icon: '🕳️', power: gs('14000'), cost: gs('150000') },
+        { id: 'bigbang', name: '빅뱅 빔', icon: '💥', power: gs('36000'), cost: gs('600000') },
+        { id: 'galaxyboom', name: '은하 대폭발', icon: '🌌', power: gs('250000'), cost: gs('10000000') },
+        { id: 'bolt1000', name: '1000배 번개 주먹', icon: '⚡', power: gs('3500000'), cost: gs('150000000') },
+        { id: 'dimension', name: '차원 붕괴 캐논', icon: '🌀', power: gs('50000000'), cost: gs('2500000000') },
+        { id: 'finalhammer', name: '1000배 우주 종결 망치', icon: '👑', power: gs('700000000'), cost: gs('40000000000') },
+        { id: 'godfist200m', name: '2억배 신의 주먹', icon: '⚡', power: gs('20000000000'), cost: gs('500000000000') },
+        { id: 'comet200m', name: '차원 소멸 혜성', icon: '☄️', power: gs('500000000000'), cost: gs('15000000000000') },
+        { id: 'resetcannon200m', name: '빅뱅 리셋 캐논', icon: '🌀', power: gs('10000000000000000'), cost: gs('300000000000000') },
+        { id: 'finalhammer200m', name: '2억배 무량대수 종결 망치', icon: '👑', power: gs('500000000000000000'), cost: gs('150000000000000000') },
+        { id: 'creatorfist5ja', name: '5자배 창조주 주먹', icon: '⚡', power: gs('1' + zerosStr(32)), cost: gs('5' + zerosStr(45)) },
+        { id: 'muryangstar5ja', name: '무량대수 붕괴 별', icon: '☄️', power: gs('5' + zerosStr(44)), cost: gs('1' + zerosStr(50)) },
+        { id: 'googolreset5ja', name: '10¹⁰⁰ 구골 리셋 포', icon: '🌀', power: gs('1' + zerosStr(56)), cost: gs('1' + zerosStr(62)) },
+        { id: 'creatorhammer5ja', name: '5자배 우주 창조 망치', icon: '👑', power: gs('1' + zerosStr(68)), cost: gs('1' + zerosStr(72)) },
+        // ── 🌳 거대수 정원수배(LNGN) 신규 초월 무기 4종 ──
+        { id: 'googolplexbeam', name: '구골플렉스 빔', icon: '🌠', power: G_GOOGOLPLEX, cost: { k: 1, m: 5, e: BigInt('1' + zerosStr(100)) } },
+        { id: 'grahamcollapse', name: '그레이엄 차원 붕괴', icon: '🌌', power: G_G64, cost: gTitan(0, 1, G5) },
+        { id: 'rayoeraser', name: '라요 우주 소멸기', icon: '♾️', power: G_RAYO, cost: gTitan(1, 1, G5) },
+        { id: 'lngnhammer', name: '거대수 정원수 절대 망치', icon: '🌳', power: G_LNGN, cost: gTitan(2, 1, G5) }
       ];
 
       const K_COINS = 'smasher_coins';
@@ -1171,18 +1507,21 @@
       const K_POWER5JA = 'smasher_power5ja';
       const K_REWARD5JA = 'smasher_reward5ja';
       const K_AWAKE5JA = 'smasher_awake5ja';
+      const K_POWER_LNGN = 'smasher_powerlngn';
+      const K_REWARD_LNGN = 'smasher_rewardlngn';
+      const K_AWAKE_LNGN = 'smasher_awakelngn';
 
-      const COST_POWER200M = B('1000000000000');  // 1조
-      const COST_REWARD200M = B('1000000000000'); // 1조
-      const COST_POWER5JA = B('1' + zerosStr(46));  // 100재
-      const COST_REWARD5JA = B('2' + zerosStr(46)); // 200재
+      const COST_POWER200M = gs('1000000000000');  // 1조
+      const COST_REWARD200M = gs('1000000000000'); // 1조
+      const COST_POWER5JA = gs('1' + zerosStr(46));  // 100재
+      const COST_REWARD5JA = gs('2' + zerosStr(46)); // 200재
 
       function loadInt(k, def) {
         const raw = localStorage.getItem(k);
         if (raw === null) return def;
-        const b = toBigInt(raw, null);
-        if (b === null) return def;
-        const n = Number(b);
+        const g = gParse(raw);
+        if (g.k !== 0) return def;
+        const n = Number(g.v);
         return isFinite(n) ? n : def;
       }
       function loadFlag(k) {
@@ -1192,9 +1531,8 @@
         return s === '1' || s === 'true' || s === 'on' || s === 'yes';
       }
 
-      let coins = toBigInt(localStorage.getItem(K_COINS), B0);
-      if (coins === null) coins = B0;
-      if (coins < B0) coins = B0;
+      let coins = gParse(localStorage.getItem(K_COINS));
+      if (gCmp(coins, G0) < 0) coins = gZero();
 
       let unlocked = (() => {
         try {
@@ -1231,49 +1569,52 @@
       let hasPower5ja = loadFlag(K_POWER5JA);
       let hasReward5ja = loadFlag(K_REWARD5JA);
       let awake5ja = loadFlag(K_AWAKE5JA);
+      let hasPowerLNGN = loadFlag(K_POWER_LNGN);
+      let hasRewardLNGN = loadFlag(K_REWARD_LNGN);
+      let awakeLNGN = loadFlag(K_AWAKE_LNGN);
 
       function powerMult() {
-        let m = B1;
-        if (hasPower2) m = m * B2;
-        if (hasPower1000) m = m * B1000;
-        if (hasPower200m) m = m * B200M;
-        if (hasPower5ja) m = m * B5JA;
+        let m = G1;
+        if (hasPower2) m = gMul(m, G2);
+        if (hasPower1000) m = gMul(m, G1000);
+        if (hasPower200m) m = gMul(m, G200M);
+        if (hasPower5ja) m = gMul(m, G5JA);
+        if (hasPowerLNGN) m = gMul(m, G_LNGN);
         return m;
       }
       function coinMult() {
-        let m = B1;
-        if (hasReward2) m = m * B2;
-        if (hasReward1000) m = m * B1000;
-        if (hasReward200m) m = m * B200M;
-        if (hasReward5ja) m = m * B5JA;
+        let m = G1;
+        if (hasReward2) m = gMul(m, G2);
+        if (hasReward1000) m = gMul(m, G1000);
+        if (hasReward200m) m = gMul(m, G200M);
+        if (hasReward5ja) m = gMul(m, G5JA);
+        if (hasRewardLNGN) m = gMul(m, G_LNGN);
         return m;
       }
       function feverMult() {
-        let m = hasReward2 ? B4 : B2;
-        if (hasReward1000) m = m * B100;
-        if (hasReward200m) m = m * B10000;
-        if (hasReward5ja) m = m * B_FEVER5JA;
+        let m = hasReward2 ? G4 : G2;
+        if (hasReward1000) m = gMul(m, G100);
+        if (hasReward200m) m = gMul(m, G10000);
+        if (hasReward5ja) m = gMul(m, G_FEVER5JA);
+        if (hasRewardLNGN) m = gMul(m, G_FEVER_LNGN);
         return m;
       }
       function awakeMult() {
-        let m = B1;
-        if (awake2) m = m * B2;
-        if (awake1000) m = m * B1000;
-        if (awake200m) m = m * B200M;
-        if (awake5ja) m = m * B5JA;
+        let m = G1;
+        if (awake2) m = gMul(m, G2);
+        if (awake1000) m = gMul(m, G1000);
+        if (awake200m) m = gMul(m, G200M);
+        if (awake5ja) m = gMul(m, G5JA);
+        if (awakeLNGN) m = gMul(m, G_LNGN);
         return m;
       }
-      function stageHp(s) { return s.maxHp * awakeMult(); }
-      function stageReward(s) { return s.reward * awakeMult(); }
+      function stageHp(s) { return gMul(s.maxHp, awakeMult()); }
+      function stageReward(s) { return gMul(s.reward, awakeMult()); }
       function fmtHp(n) { return fmtNum(n); }
 
       // 현재 가게 체력 비율 (0~1000, 천분율)
       function ratioPermille(maxHp) {
-        if (maxHp <= B0) return 0;
-        let r = hp * B1000 / maxHp;
-        if (r < B0) r = B0;
-        if (r > B1000) r = B1000;
-        return Number(r);
+        return gRatioPermille(hp, maxHp);
       }
 
       let hp = stageHp(STAGES[stageIdx]);
@@ -1328,6 +1669,7 @@
       const $upgrades1000List = document.getElementById('upgrades1000-list');
       const $upgrades200mList = document.getElementById('upgrades200m-list');
       const $upgrades5jaList = document.getElementById('upgrades5ja-list');
+      const $upgradesLNGNList = document.getElementById('upgradeslngn-list');
 
       function currentWeapon() {
         return WEAPONS.find(w => w.id === equipped) || WEAPONS[0];
@@ -1343,10 +1685,13 @@
         const signTilt = ratio < 0.35 ? 'rotate(-5 120 55)' : (ratio < 0.7 ? 'rotate(2 120 55)' : '');
 
         const badges = [];
-        if (awake5ja) badges.push({ label: '5자배 각성', bg: '#0ea5e9', fg: '#ffffff', w: 54 });
-        if (awake200m) badges.push({ label: '2억배 각성', bg: '#845ef7', fg: '#ffffff', w: 54 });
-        if (awake1000) badges.push({ label: '1000배 각성', bg: '#ffd43b', fg: '#15131f', w: 62 });
-        if (awake2) badges.push({ label: '2배 각성', bg: '#ff6b9d', fg: '#ffffff', w: 44 });
+        const shortB = awakeLNGN;
+        if (awakeLNGN) badges.push({ label: 'LNGN 각성', bg: '#2b8a3e', fg: '#ffffff', w: 60 });
+        if (awake5ja) badges.push({ label: shortB ? '5자' : '5자배 각성', bg: '#0ea5e9', fg: '#ffffff', w: shortB ? 30 : 54 });
+        if (awake200m) badges.push({ label: shortB ? '2억' : '2억배 각성', bg: '#845ef7', fg: '#ffffff', w: shortB ? 30 : 54 });
+        if (awake1000) badges.push({ label: shortB ? '1000' : '1000배 각성', bg: '#ffd43b', fg: '#15131f', w: shortB ? 40 : 62 });
+        if (awake2) badges.push({ label: shortB ? '2배' : '2배 각성', bg: '#ff6b9d', fg: '#ffffff', w: shortB ? 26 : 44 });
+
         let badgeSvg = '';
         let bx = 3;
         for (let bi = 0; bi < badges.length; bi++) {
@@ -1355,7 +1700,9 @@
           bx += bd.w + 3;
         }
 
-        $storeWrap.classList.toggle('destroyed', hp <= B0);
+        const signSize = s.sign.length > 21 ? 8.2 : (s.sign.length > 17 ? 9.5 : 12);
+
+        $storeWrap.classList.toggle('destroyed', gIsZero(hp));
         $storeWrap.innerHTML = `
           <svg viewBox="0 0 240 200" width="100%" aria-hidden="true">
             <!-- Ground shadow -->
@@ -1367,7 +1714,7 @@
             <!-- Signboard -->
             <g transform="${signTilt}">
               <rect x="38" y="42" width="164" height="28" rx="7" fill="${s.signBg}" stroke="#1c192b" stroke-width="3"/>
-              <text x="120" y="61" text-anchor="middle" fill="#fff" font-size="${s.sign.length > 17 ? 9.5 : 12}" font-weight="800" font-family="Jua, Pretendard, sans-serif">${s.sign}</text>
+              <text x="120" y="61" text-anchor="middle" fill="#fff" font-size="${signSize}" font-weight="800" font-family="Jua, Pretendard, sans-serif">${s.sign}</text>
             </g>
             ${badgeSvg}
             <!-- Glass shop window -->
@@ -1398,21 +1745,23 @@
         const pct = ratioPermille(maxHp) / 10;
         $hpFill.style.width = `${pct}%`;
         $smashCount.textContent = `총 완파 ${totalSmashed}채`;
-        $arena.classList.toggle('awake', awake2 || awake1000 || awake200m || awake5ja);
+        $arena.classList.toggle('awake', awake2 || awake1000 || awake200m || awake5ja || awakeLNGN);
         $arena.classList.toggle('awake1000', awake1000);
         $arena.classList.toggle('awake200m', awake200m);
         $arena.classList.toggle('awake5ja', awake5ja);
+        $arena.classList.toggle('awakeLNGN', awakeLNGN);
 
         const boosts = [];
-        if (powerMult() > B1) boosts.push(`⚡ 공격력 ×${fmtNum(powerMult())}`);
-        if (hasReward2 || hasReward1000 || hasReward200m || hasReward5ja) boosts.push(`🔥 피버 ×${fmtNum(feverMult())} · 코인 ×${fmtNum(coinMult())}`);
-        if (awakeMult() > B1) boosts.push(`🌟 가게 체력·보상 ×${fmtNum(awakeMult())}`);
+        if (gCmp(powerMult(), G1) > 0) boosts.push(`⚡ 공격력 ×${fmtNum(powerMult())}`);
+        if (hasReward2 || hasReward1000 || hasReward200m || hasReward5ja || hasRewardLNGN) boosts.push(`🔥 피버 ×${fmtNum(feverMult())} · 코인 ×${fmtNum(coinMult())}`);
+        if (gCmp(awakeMult(), G1) > 0) boosts.push(`🌟 가게 체력·보상 ×${fmtNum(awakeMult())}`);
+        const anyLNGN = hasPowerLNGN || hasRewardLNGN || awakeLNGN;
         const any5ja = hasPower5ja || hasReward5ja || awake5ja;
         const any200m = hasPower200m || hasReward200m || awake200m;
         const any1000 = hasPower1000 || hasReward1000 || awake1000;
         if (boosts.length) {
           $boostBar.style.display = 'flex';
-          $boostBar.textContent = `${any5ja ? '🌠 5자배 모드!' : (any200m ? '💎 2억배 모드!' : (any1000 ? '💫 1000배 모드!' : '2배 모드!'))} ${boosts.join(' · ')}`;
+          $boostBar.textContent = `${anyLNGN ? '🌳 거대수 정원수배 모드!' : (any5ja ? '🌠 5자배 모드!' : (any200m ? '💎 2억배 모드!' : (any1000 ? '💫 1000배 모드!' : '2배 모드!')))} ${boosts.join(' · ')}`;
         } else {
           $boostBar.style.display = 'none';
         }
@@ -1422,7 +1771,7 @@
           $bombBtn.classList.add('ready');
           $bombBtn.textContent = '💣 다이너마이트 발사!! (HP 40% 날리기)';
         } else {
-          $bombBtn.disabled = hp <= B0;
+          $bombBtn.disabled = gIsZero(hp);
           $bombBtn.classList.remove('ready');
           $bombBtn.textContent = `💣 다이너마이트 충전 중 (${bombCharge}%)`;
         }
@@ -1455,8 +1804,8 @@
         $weaponsGrid.innerHTML = WEAPONS.map(w => {
           const isOwned = unlocked.includes(w.id);
           const isEq = equipped === w.id;
-          const effPower = w.power * pm;
-          const multTag = pm > B1 ? ` (×${fmtNum(pm)})` : '';
+          const effPower = gMul(w.power, pm);
+          const multTag = gCmp(pm, G1) > 0 ? ` (×${fmtNum(pm)})` : '';
           let metaHtml = '';
           if (isEq) {
             metaHtml = `<div class="weapon-meta eq">장착 중 · 공격력 ${fmtNum(effPower)}${multTag}</div>`;
@@ -1485,18 +1834,18 @@
               equipped = wid;
               localStorage.setItem(K_EQUIPPED, equipped);
               renderWeapons();
-            } else if (coins >= w.cost) {
-              coins = coins - w.cost;
+            } else if (gCmp(coins, w.cost) >= 0) {
+              coins = gSub(coins, w.cost);
               unlocked.push(wid);
               equipped = wid;
-              localStorage.setItem(K_COINS, coins.toString());
+              localStorage.setItem(K_COINS, gSaveStr(coins));
               localStorage.setItem(K_UNLOCKED, JSON.stringify(unlocked));
               localStorage.setItem(K_EQUIPPED, equipped);
               playHitSound(true, false);
               renderHud();
               renderWeapons();
             } else {
-              spawnPop(140, 120, `코인 ${fmtNum(w.cost - coins)} 부족!`, false);
+              spawnPop(140, 120, `코인 ${fmtNum(gSub(w.cost, coins))} 부족!`, false);
             }
           });
         });
@@ -1532,7 +1881,7 @@
       }
 
       function smash(clientX, clientY, forcedDmg, isBomb) {
-        if (hp <= B0) return;
+        if (gIsZero(hp)) return;
         const rect = $arena.getBoundingClientRect();
         const x = clientX ? Math.max(30, Math.min(rect.width - 30, clientX - rect.left)) : rect.width / 2;
         const y = clientY ? Math.max(60, Math.min(rect.height - 40, clientY - rect.top)) : rect.height / 2;
@@ -1548,7 +1897,7 @@
         const isFever = combo >= 12;
         $arena.classList.toggle('fever', isFever);
         if (combo >= 2) {
-          const feverTag = (hasReward2 || hasReward1000 || hasReward200m) ? ` ×${fmtNum(feverMult())}` : '';
+          const feverTag = (hasReward2 || hasReward1000 || hasReward200m || hasReward5ja || hasRewardLNGN) ? ` ×${fmtNum(feverMult())}` : '';
           $comboBadge.textContent = isFever ? `🔥 ${combo} FEVER${feverTag}!` : `${combo} COMBO!`;
           $comboBadge.classList.add('show');
         }
@@ -1556,22 +1905,21 @@
         const w = currentWeapon();
         const isCrit = isBomb || Math.random() < 0.18;
         let dmg;
-        if (forcedDmg && forcedDmg > B0) {
-          dmg = forcedDmg;
+        if (forcedDmg && !gIsZero(forcedDmg)) {
+          dmg = toG(forcedDmg);
         } else {
-          dmg = w.power * powerMult();
-          if (isCrit) dmg = dmg * B18 / B10;
-          if (isFever) dmg = dmg * feverMult();
+          dmg = gMul(w.power, powerMult());
+          if (isCrit) dmg = gDiv(gMul(dmg, G18), G10);
+          if (isFever) dmg = gMul(dmg, feverMult());
         }
-        if (dmg < B1) dmg = B1;
+        if (gCmp(dmg, G1) < 0) dmg = G1;
 
-        hp = hp - dmg;
-        if (hp < B0) hp = B0;
-        let earnedBase = dmg / B4;
-        if (earnedBase < B2) earnedBase = B2;
-        const earned = earnedBase * coinMult();
-        coins = coins + earned;
-        localStorage.setItem(K_COINS, coins.toString());
+        hp = gSub(hp, dmg);
+        let earnedBase = gDiv(dmg, G4);
+        if (gCmp(earnedBase, G2) < 0) earnedBase = G2;
+        const earned = gMul(earnedBase, coinMult());
+        coins = gAdd(coins, earned);
+        localStorage.setItem(K_COINS, gSaveStr(coins));
 
         if (!isBomb) {
           bombCharge = Math.min(100, bombCharge + 10);
@@ -1590,19 +1938,25 @@
         spawnPop(x, y, isBomb ? `💣 -${fmtNum(dmg)}!` : (isCrit ? `💥 -${fmtNum(dmg)}!` : `-${fmtNum(dmg)}`), isCrit || isBomb);
         spawnShards(x, y, isBomb ? 18 : (isCrit ? 11 : 6));
 
-        if (hp <= B0) {
+        if (gIsZero(hp)) {
           const s = STAGES[stageIdx];
-          const bonus = stageReward(s) * coinMult();
-          coins = coins + bonus;
+          const bonus = gMul(stageReward(s), coinMult());
+          coins = gAdd(coins, bonus);
           totalSmashed += 1;
-          localStorage.setItem(K_COINS, coins.toString());
+          localStorage.setItem(K_COINS, gSaveStr(coins));
           localStorage.setItem(K_SMASHED, String(totalSmashed));
           const awakeTags = [];
           if (awake2) awakeTags.push('2배 각성');
           if (awake1000) awakeTags.push('1000배 각성');
           if (awake200m) awakeTags.push('2억배 각성');
           if (awake5ja) awakeTags.push('5자배 각성');
-          const coinMilestone = coins >= B_GOOGOL ? ' 🌌 코인 10^100 구골 돌파!!' : (coins >= B_MURYANG ? ' 💰 코인 무량대수 돌파!!' : '');
+          if (awakeLNGN) awakeTags.push('거대수 정원수배 각성');
+          const coinMilestone = gCmp(coins, G_LNGN) >= 0 ? ' 🌳 코인 LNGN(거대수 정원수) 돌파!!'
+            : (gCmp(coins, G_RAYO) >= 0 ? ' ♾️ 코인 라요의 수 돌파!!'
+            : (gCmp(coins, G_G64) >= 0 ? ' 🌌 코인 그레이엄 수(G₆₄) 돌파!!'
+            : (gCmp(coins, G_GOOGOLPLEX) >= 0 ? ' 🌠 코인 구골플렉스 돌파!!'
+            : (gCmp(coins, G_GOOGOL) >= 0 ? ' 🌌 코인 10^100 구골 돌파!!'
+            : (gCmp(coins, G_MURYANG) >= 0 ? ' 💰 코인 무량대수 돌파!!' : '')))));
           $koSub.textContent = `${s.emoji} ${s.name}${awakeTags.length ? ' (' + awakeTags.join(' + ') + ')' : ''} 완파! 보너스 💥 +${fmtNum(bonus)} 코인 획득!${coinMilestone}`;
           $koBanner.classList.add('show');
         }
@@ -1624,10 +1978,10 @@
       });
 
       $bombBtn.addEventListener('click', () => {
-        if (bombCharge < 100 || hp <= B0) return;
+        if (bombCharge < 100 || gIsZero(hp)) return;
         bombCharge = 0;
-        let dmg = stageHp(STAGES[stageIdx]) * B2 / B5;
-        if (dmg < B100) dmg = B100;
+        let dmg = gDiv(gMul(stageHp(STAGES[stageIdx]), G2), G5);
+        if (gCmp(dmg, G100) < 0) dmg = G100;
         smash(0, 0, dmg, true);
       });
 
@@ -1659,14 +2013,14 @@
       });
 
       function spendUpgrade(uid, cost, apply, popText) {
-        if (typeof cost !== 'bigint') cost = BigInt(cost);
-        if (coins < cost) {
-          spawnPop(140, 100, `코인 ${fmtNum(cost - coins)} 부족!`, false);
+        cost = toG(cost);
+        if (gCmp(coins, cost) < 0) {
+          spawnPop(140, 100, `코인 ${fmtNum(gSub(cost, coins))} 부족!`, false);
           return false;
         }
-        coins = coins - cost;
+        coins = gSub(coins, cost);
         apply();
-        localStorage.setItem(K_COINS, coins.toString());
+        localStorage.setItem(K_COINS, gSaveStr(coins));
         playHitSound(true, false);
         spawnPop(140, 90, popText || '업그레이드 완료!!', true);
         renderHud();
@@ -1675,6 +2029,7 @@
         renderUpgrades1000();
         renderUpgrades200m();
         renderUpgrades5ja();
+        renderUpgradesLNGN();
         return true;
       }
 
@@ -1847,7 +2202,7 @@
           },
           {
             id: 'awake200m', icon: '🌟', name: '2억배 각성 모드',
-            desc: '모든 가게 체력 ×2억 · 보상 ×2억', cost: B0,
+            desc: '모든 가게 체력 ×2억 · 보상 ×2억', cost: G0,
             owned: awake200m
           }
         ];
@@ -1926,7 +2281,7 @@
           },
           {
             id: 'awake5ja', icon: '🌟', name: '5자배 각성 모드',
-            desc: '모든 가게 체력 ×5자 · 보상 ×5자', cost: B0,
+            desc: '모든 가게 체력 ×5자 · 보상 ×5자', cost: G0,
             owned: awake5ja
           }
         ];
@@ -1991,6 +2346,86 @@
         });
       }
 
+      // ── 🌳 거대수 정원수배(LNGN) 상점 ───────────────────────────────────
+      function renderUpgradesLNGN() {
+        const cards = [
+          {
+            id: 'powerlngn', icon: '⚡', name: '거대수 정원수배 파워 부스트',
+            desc: '모든 무기 공격력 ×LNGN 추가 (이전 부스트와 모두 중첩!)', cost: COST_POWER_LNGN,
+            owned: hasPowerLNGN
+          },
+          {
+            id: 'rewardlngn', icon: '🔥', name: '거대수 정원수배 피버·코인 부스트',
+            desc: '피버 공격력 ×1억 추가 · 적중 코인·완파 보상 ×LNGN 추가 (영구)', cost: COST_REWARD_LNGN,
+            owned: hasRewardLNGN
+          },
+          {
+            id: 'awakelngn', icon: '🌳', name: '거대수 정원수배 각성 모드',
+            desc: '모든 가게 체력 ×LNGN · 보상 ×LNGN', cost: G0,
+            owned: awakeLNGN
+          }
+        ];
+
+        $upgradesLNGNList.innerHTML = cards.map(u => {
+          let meta;
+          let cls = 'bigLNGN';
+          if (u.id === 'awakelngn') {
+            cls += awakeLNGN ? ' active' : '';
+            meta = awakeLNGN
+              ? `<div class="upgrade-desc on">거대수 정원수배 각성 ON! 체력 ×LNGN · 보상 ×LNGN · 다시 누르면 끄기</div>`
+              : `<div class="upgrade-desc buy">눌러서 켜기 · 가게 체력 ×LNGN, 보상 ×LNGN (무료!)</div>`;
+          } else if (u.owned) {
+            cls += ' owned';
+            meta = `<div class="upgrade-desc done">적용 중! ${u.desc}</div>`;
+          } else {
+            meta = `<div class="upgrade-desc buy">💥 ${fmtNum(u.cost)} · ${u.desc}</div>`;
+          }
+          return `
+            <button class="upgrade-card ${cls}" data-uid="${u.id}">
+              <div class="upgrade-ico">${u.icon}</div>
+              <div class="upgrade-info">
+                <div class="upgrade-name">${u.name}</div>
+                ${meta}
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        $upgradesLNGNList.querySelectorAll('.upgrade-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const uid = btn.dataset.uid;
+            if (uid === 'powerlngn') {
+              if (hasPowerLNGN) { spawnPop(140, 100, '이미 거대수 정원수배 파워!!', true); return; }
+              spendUpgrade(uid, COST_POWER_LNGN, () => {
+                hasPowerLNGN = true;
+                localStorage.setItem(K_POWER_LNGN, '1');
+              }, '거대수 정원수배 파워 획득!!');
+            } else if (uid === 'rewardlngn') {
+              if (hasRewardLNGN) { spawnPop(140, 100, '이미 거대수 정원수배 부스트!!', true); return; }
+              spendUpgrade(uid, COST_REWARD_LNGN, () => {
+                hasRewardLNGN = true;
+                localStorage.setItem(K_REWARD_LNGN, '1');
+              }, '거대수 정원수배 부스트 획득!!');
+            } else if (uid === 'awakelngn') {
+              awakeLNGN = !awakeLNGN;
+              localStorage.setItem(K_AWAKE_LNGN, awakeLNGN ? '1' : '0');
+              combo = 0;
+              $comboBadge.classList.remove('show');
+              $arena.classList.remove('fever');
+              $koBanner.classList.remove('show');
+              hp = stageHp(STAGES[stageIdx]);
+              if (awakeLNGN) {
+                playHitSound(false, true);
+                spawnPop(140, 90, '거대수 정원수배 각성!!', true);
+              }
+              renderStoreSvg();
+              renderHud();
+              renderUpgradesLNGN();
+            }
+          });
+        });
+      }
+
       renderStages();
       renderStoreSvg();
       renderHud();
@@ -1999,6 +2434,7 @@
       renderUpgrades1000();
       renderUpgrades200m();
       renderUpgrades5ja();
+      renderUpgradesLNGN();
     })();
   </script>
 </body>
