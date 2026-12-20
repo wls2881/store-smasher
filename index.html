@@ -610,6 +610,46 @@
     }
     .section-label.garden span:first-child { color: #8ce99a; }
 
+    /* ♾️ 무한(∞) upgrade shop */
+    .upgrade-card.bigINF {
+      background: linear-gradient(135deg, rgba(13, 148, 136, 0.30), rgba(124, 58, 237, 0.34));
+      border-color: rgba(255, 212, 59, 0.55);
+    }
+    .upgrade-card.bigINF.owned {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(13, 148, 136, 0.42), rgba(124, 58, 237, 0.42));
+    }
+    .upgrade-card.bigINF.active {
+      border-color: var(--pink);
+      background: linear-gradient(135deg, rgba(255, 107, 157, 0.34), rgba(13, 148, 136, 0.44));
+    }
+    .upgrade-card.bigINF.locked {
+      opacity: 0.72;
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    .section-label.infinity span:first-child { color: var(--gold); }
+    .section-label.infinity span:last-child { color: #99e9f2; font-weight: 800; }
+
+    .stage-chip.inf {
+      border-color: rgba(255, 212, 59, 0.55);
+      color: var(--gold);
+    }
+    .stage-chip.inf.active {
+      background: linear-gradient(135deg, #0d9488, #7c3aed);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.45);
+    }
+
+    .arena.awakeINF {
+      border-color: rgba(255, 212, 59, 0.95);
+      box-shadow: inset 0 0 42px rgba(13, 148, 136, 0.55), 0 0 30px rgba(255, 212, 59, 0.55);
+    }
+    .arena.awakeINF.fever {
+      box-shadow: 0 0 34px rgba(255, 94, 58, 0.6), inset 0 0 34px rgba(124, 58, 237, 0.5);
+      border-color: rgba(255, 107, 157, 0.9);
+    }
+
     .arena.awakeLNGN {
       border-color: rgba(140, 233, 154, 0.95);
       box-shadow: inset 0 0 42px rgba(47, 158, 68, 0.55), 0 0 30px rgba(255, 212, 59, 0.55);
@@ -758,7 +798,13 @@
     </div>
     <div class="upgrades-list" id="upgradeslngn-list"></div>
 
-    <div class="hint-foot">5자배도 옛말! 구골플렉스(10^(10^100)) → 그레이엄 수 G₆₄ → 라요의 수 → 거대수 정원수(LNGN)까지 와장창! 가게를 마구 탭해서 부숴버려 🔥</div>
+    <div class="section-label infinity">
+      <span>♾️ 무한(∞) 업그레이드 상점</span>
+      <span id="inf-cores-display">∞ 코어 0개</span>
+    </div>
+    <div class="upgrades-list" id="upgradesinf-list"></div>
+
+    <div class="hint-foot">5자배도 옛말! 구골플렉스 → 그레이엄 수 G₆₄ → 라요의 수 → LNGN → 무한(∞) 단계까지 끝없이! ∞ 단계를 완파해 ∞ 코어를 모으면 ∞ 각성이 한 칸씩 열려 ♾️</div>
   </div>
 
   <script>
@@ -779,8 +825,15 @@
       const BI_1E15 = BigInt('1000000000000000');
       const BI_20 = BigInt(20);
       const BI_8 = BigInt(8);
-      const TITAN_NAMES = ['G₆₄', '라요', 'LNGN'];
-      const TITAN_SUP = { 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶' };
+      const TITAN_NAMES = ['G₆₄', '라요', 'LNGN', '∞'];
+      const TITAN_SUP = { 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+      const SUP_DIGITS = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+      function supNum(n) {
+        const s = String(n);
+        let out = '';
+        for (let i = 0; i < s.length; i++) out += SUP_DIGITS[s.charAt(i)] || s.charAt(i);
+        return out;
+      }
 
       function gZero() { return { k: 0, v: BI0 }; }
       function gFromBig(v) {
@@ -860,6 +913,24 @@
       const G_LNGN = { k: 2, c: G1, b: 2, p: 1 };  // 거대수 정원수 (Large Number Garden Number)
       const COST_POWER_LNGN = { k: 0, v: BigInt('1' + zerosStr(142)) };  // 1×10^142
       const COST_REWARD_LNGN = { k: 0, v: BigInt('2' + zerosStr(142)) }; // 2×10^142
+      // ── ♾️ 무한(∞) 단계 상수 ──────────────────────────────────────────
+      const G_INF = { k: 2, c: G1, b: 3, p: 1 };        // ∞
+      const G_LNGN2 = { k: 2, c: G1, b: 2, p: 2 };      // LNGN²
+      const BI_1E72 = BigInt('1' + zerosStr(72));       // 10^72
+      const BI_1E36 = BigInt('1' + zerosStr(36));       // 간 (10^36)
+      const BI_2E36 = BigInt('2' + zerosStr(36));       // 2×10^36
+      const BI_4E37 = BigInt('4' + zerosStr(37));       // 40간
+      function gPowInf(p) { return { k: 2, c: G1, b: 3, p: p }; }
+      function gPow10(expNum) {
+        if (!(expNum > 0)) return G1;
+        if (expNum < CAP) return { k: 0, v: BigInt('1' + zerosStr(expNum)) };
+        return { k: 1, m: 1, e: BigInt(expNum) };
+      }
+      function infMoney(coeffBig, infExp) {
+        const base = gMul(G_LNGN2, { k: 0, v: coeffBig });
+        if (infExp > 0) return { k: 2, c: base, b: 3, p: infExp };
+        return base;
+      }
 
       // ── 연산 ─────────────────────────────────────────────────────────
       function gIsZero(a) { a = toG(a); return a.k === 0 && a.v === BI0; }
@@ -897,7 +968,10 @@
         if (a.k === 2 || b.k === 2) {
           if (a.k === 2 && b.k === 2) {
             if (a.b === b.b) return { k: 2, c: gMul(a.c, b.c), b: a.b, p: a.p + b.p };
-            return gCmp(a, b) >= 0 ? a : b;
+            const hi = gCmp(a, b) >= 0 ? a : b;
+            const lo = hi === a ? b : a;
+            if (hi.b === 3) return { k: 2, c: gMul(hi.c, lo), b: 3, p: hi.p };
+            return hi;
           }
           const t = a.k === 2 ? a : b;
           const o = a.k === 2 ? b : a;
@@ -1125,7 +1199,7 @@
           return mStr + '×10^' + expPart;
         }
         const nm = TITAN_NAMES[g.b] || 'TITAN';
-        const sup = g.p > 1 ? (TITAN_SUP[g.p] || ('^' + g.p)) : '';
+        const sup = g.p > 1 ? supNum(g.p) : '';
         const base = nm + sup;
         if (g.c.k === 0 && g.c.v === BI1) return base;
         return fmtNum(g.c) + '×' + base;
@@ -1460,6 +1534,51 @@
         }
       ];
 
+      // ── ♾️ 무한(∞) 단계 — 완파할 때마다 자동 생성되는 끝없는 단계 ──
+      //   n=1: 체력 40간×LNGN (각성 없이 지금 장비로도 시원하게 완파 가능)
+      //   n≥2: 체력 (2n간)×LNGN²×∞^(n-1) · 보상 (n×2간)×LNGN²×∞^(n-1)
+      const INF_EMOJIS = ['♾️', '🌌', '🌀', '💫', '✨', '🔥', '👑'];
+      const INF_THEMES = [
+        { roof: '#0d9488', wall: '#e6fffa', signBg: '#0f766e', accent: '#ffd43b' },
+        { roof: '#7c3aed', wall: '#f3f0ff', signBg: '#5f3dc4', accent: '#99e9f2' },
+        { roof: '#e8590c', wall: '#fff4e6', signBg: '#c92a2a', accent: '#ffd43b' },
+        { roof: '#0b7285', wall: '#e3fafc', signBg: '#0c8599', accent: '#ffa8a8' },
+        { roof: '#c2255c', wall: '#fff0f6', signBg: '#a61e4d', accent: '#ffe066' }
+      ];
+      const _infStageCache = new Map();
+      function buildInfStage(n) {
+        const nn = Math.max(1, Math.floor(n));
+        const maxHp = nn === 1
+          ? { k: 2, c: { k: 0, v: BI_4E37 }, b: 2, p: 1 }        // 40간×LNGN
+          : infMoney(BigInt(2 * nn) * BI_1E36, nn - 1);          // (2n간)×LNGN²×∞^(n-1)
+        const reward = infMoney(BigInt(nn) * BI_2E36, nn - 1);   // n×2간×LNGN²×∞^(n-1)
+        const th = INF_THEMES[(nn - 1) % INF_THEMES.length];
+        return {
+          id: 'inf' + nn,
+          infNo: nn,
+          name: `무한(∞) ${nn}단계 상점`,
+          emoji: INF_EMOJIS[(nn - 1) % INF_EMOJIS.length],
+          sign: `∞ ${nn}단계 상점`,
+          maxHp: maxHp,
+          reward: reward,
+          roof: th.roof, wall: th.wall, signBg: th.signBg, accent: th.accent,
+          windowText: nn === 1 ? '무한의 시작' : `∞^${nn - 1} 배율`
+        };
+      }
+      function getInfStage(n) {
+        if (_infStageCache.has(n)) return _infStageCache.get(n);
+        const s = buildInfStage(n);
+        if (_infStageCache.size > 80) _infStageCache.clear();
+        _infStageCache.set(n, s);
+        return s;
+      }
+      function stageAt(idx) {
+        if (idx < STAGES.length) return STAGES[idx];
+        return getInfStage(idx - STAGES.length + 1);
+      }
+      function curStage() { return stageAt(stageIdx); }
+      function isInfStage(idx) { return idx >= STAGES.length; }
+
       const WEAPONS = [
         { id: 'hammer', name: '고무망치', icon: '🔨', power: gs('15'), cost: gs('0') },
         { id: 'bat', name: '알루미늄 빠따', icon: '🏏', power: gs('45'), cost: gs('150') },
@@ -1510,6 +1629,13 @@
       const K_POWER_LNGN = 'smasher_powerlngn';
       const K_REWARD_LNGN = 'smasher_rewardlngn';
       const K_AWAKE_LNGN = 'smasher_awakelngn';
+      const K_INF_UNLOCKED = 'smasher_inf_unlocked';
+      const K_INF_MAX = 'smasher_inf_max';
+      const K_INF_CORES = 'smasher_inf_cores';
+      const K_INF_POWER = 'smasher_inf_power';
+      const K_INF_REWARD = 'smasher_inf_reward';
+      const K_INF_AWAKE_LV = 'smasher_inf_awake_lv';
+      const K_INF_AWAKE_ON = 'smasher_inf_awake_on';
 
       const COST_POWER200M = gs('1000000000000');  // 1조
       const COST_REWARD200M = gs('1000000000000'); // 1조
@@ -1550,7 +1676,7 @@
 
       let stageIdx = loadInt(K_STAGE, 0);
       if (!(stageIdx >= 0)) stageIdx = 0;
-      stageIdx = Math.min(STAGES.length - 1, Math.max(0, Math.floor(stageIdx)));
+      stageIdx = Math.max(0, Math.floor(stageIdx));
 
       let totalSmashed = loadInt(K_SMASHED, -1);
       if (totalSmashed < 0) totalSmashed = loadInt(K_SMASHED_OLD, 0);
@@ -1573,6 +1699,31 @@
       let hasRewardLNGN = loadFlag(K_REWARD_LNGN);
       let awakeLNGN = loadFlag(K_AWAKE_LNGN);
 
+      // ♾️ 무한(∞) 단계 저장값 (새 키만 사용 — 기존 저장값은 읽기만 함)
+      let infCores = loadInt(K_INF_CORES, 0);
+      if (!(infCores >= 0)) infCores = 0;
+      let infPower = loadInt(K_INF_POWER, 0);
+      if (!(infPower >= 0)) infPower = 0;
+      let infReward = loadInt(K_INF_REWARD, 0);
+      if (!(infReward >= 0)) infReward = 0;
+      let infAwakeLv = loadInt(K_INF_AWAKE_LV, 0);
+      if (!(infAwakeLv >= 0)) infAwakeLv = 0;
+      let infAwakeOn = loadFlag(K_INF_AWAKE_ON) && infAwakeLv > 0;
+      let infUnlocked = loadFlag(K_INF_UNLOCKED) || totalSmashed >= 25 || unlocked.includes('lngnhammer');
+      let infMax = loadInt(K_INF_MAX, 0);
+      if (!(infMax >= 0)) infMax = 0;
+      if (infUnlocked && infMax < 1) infMax = 1;
+      if (!infUnlocked) {
+        stageIdx = Math.min(STAGES.length - 1, stageIdx);
+      } else if (stageIdx >= STAGES.length) {
+        const needN = stageIdx - STAGES.length + 1;
+        if (needN > infMax) infMax = needN;
+      }
+
+      function infPowerCost(nextLv) { return infMoney(BigInt(nextLv) * BI_1E72 * BigInt(2), nextLv - 1); }
+      function infRewardCost(nextLv) { return infMoney(BigInt(nextLv) * BI_1E72 * BigInt(2), nextLv - 1); }
+      function infAwakeCoreCost(nextLv) { return 5 * nextLv; }
+
       function powerMult() {
         let m = G1;
         if (hasPower2) m = gMul(m, G2);
@@ -1582,6 +1733,10 @@
         if (hasPowerLNGN) m = gMul(m, G_LNGN);
         return m;
       }
+      function powerMultTotal() {
+        const m = powerMult();
+        return infPower > 0 ? gMul(m, gPowInf(infPower)) : m;
+      }
       function coinMult() {
         let m = G1;
         if (hasReward2) m = gMul(m, G2);
@@ -1589,6 +1744,7 @@
         if (hasReward200m) m = gMul(m, G200M);
         if (hasReward5ja) m = gMul(m, G5JA);
         if (hasRewardLNGN) m = gMul(m, G_LNGN);
+        if (infReward > 0) m = gMul(m, gPow10(3 * infReward));
         return m;
       }
       function feverMult() {
@@ -1597,6 +1753,7 @@
         if (hasReward200m) m = gMul(m, G10000);
         if (hasReward5ja) m = gMul(m, G_FEVER5JA);
         if (hasRewardLNGN) m = gMul(m, G_FEVER_LNGN);
+        if (infReward > 0) m = gMul(m, gPow10(4 * infReward));
         return m;
       }
       function awakeMult() {
@@ -1606,6 +1763,7 @@
         if (awake200m) m = gMul(m, G200M);
         if (awake5ja) m = gMul(m, G5JA);
         if (awakeLNGN) m = gMul(m, G_LNGN);
+        if (infAwakeOn && infAwakeLv > 0) m = gMul(m, gPowInf(infAwakeLv));
         return m;
       }
       function stageHp(s) { return gMul(s.maxHp, awakeMult()); }
@@ -1617,7 +1775,7 @@
         return gRatioPermille(hp, maxHp);
       }
 
-      let hp = stageHp(STAGES[stageIdx]);
+      let hp = stageHp(curStage());
       let combo = 0;
       let comboTimer = null;
       let bombCharge = 0; // 0..100
@@ -1670,13 +1828,14 @@
       const $upgrades200mList = document.getElementById('upgrades200m-list');
       const $upgrades5jaList = document.getElementById('upgrades5ja-list');
       const $upgradesLNGNList = document.getElementById('upgradeslngn-list');
+      const $upgradesINFList = document.getElementById('upgradesinf-list');
 
       function currentWeapon() {
         return WEAPONS.find(w => w.id === equipped) || WEAPONS[0];
       }
 
       function renderStoreSvg() {
-        const s = STAGES[stageIdx];
+        const s = curStage();
         const maxHp = stageHp(s);
         const ratio = ratioPermille(maxHp) / 1000;
         const crack1 = ratio < 0.78 ? 1 : 0;
@@ -1684,13 +1843,21 @@
         const crack3 = ratio < 0.2 ? 1 : 0;
         const signTilt = ratio < 0.35 ? 'rotate(-5 120 55)' : (ratio < 0.7 ? 'rotate(2 120 55)' : '');
 
-        const badges = [];
-        const shortB = awakeLNGN;
-        if (awakeLNGN) badges.push({ label: 'LNGN 각성', bg: '#2b8a3e', fg: '#ffffff', w: 60 });
-        if (awake5ja) badges.push({ label: shortB ? '5자' : '5자배 각성', bg: '#0ea5e9', fg: '#ffffff', w: shortB ? 30 : 54 });
-        if (awake200m) badges.push({ label: shortB ? '2억' : '2억배 각성', bg: '#845ef7', fg: '#ffffff', w: shortB ? 30 : 54 });
-        if (awake1000) badges.push({ label: shortB ? '1000' : '1000배 각성', bg: '#ffd43b', fg: '#15131f', w: shortB ? 40 : 62 });
-        if (awake2) badges.push({ label: shortB ? '2배' : '2배 각성', bg: '#ff6b9d', fg: '#ffffff', w: shortB ? 26 : 44 });
+        const infAwakeActive = infAwakeOn && infAwakeLv > 0;
+        const badgeDefs = [];
+        if (infAwakeActive) {
+          const lvStr = String(infAwakeLv);
+          badgeDefs.push({ long: '∞ 각성 Lv.' + lvStr, short: '∞' + lvStr, wL: 58 + 6 * lvStr.length, wS: 26 + 7 * lvStr.length, bg: '#0c8599', fg: '#ffffff' });
+        }
+        if (awakeLNGN) badgeDefs.push({ long: 'LNGN 각성', short: 'LNGN', wL: 60, wS: 34, bg: '#2b8a3e', fg: '#ffffff' });
+        if (awake5ja) badgeDefs.push({ long: '5자배 각성', short: '5자', wL: 54, wS: 30, bg: '#0ea5e9', fg: '#ffffff' });
+        if (awake200m) badgeDefs.push({ long: '2억배 각성', short: '2억', wL: 54, wS: 30, bg: '#845ef7', fg: '#ffffff' });
+        if (awake1000) badgeDefs.push({ long: '1000배 각성', short: '1000', wL: 62, wS: 40, bg: '#ffd43b', fg: '#15131f' });
+        if (awake2) badgeDefs.push({ long: '2배 각성', short: '2배', wL: 44, wS: 26, bg: '#ff6b9d', fg: '#ffffff' });
+        let totalLongW = 3;
+        for (let di = 0; di < badgeDefs.length; di++) totalLongW += badgeDefs[di].wL + (di < badgeDefs.length - 1 ? 3 : 0);
+        const shortB = totalLongW > 237;
+        const badges = badgeDefs.map(bd => ({ label: shortB ? bd.short : bd.long, bg: bd.bg, fg: bd.fg, w: shortB ? bd.wS : bd.wL }));
 
         let badgeSvg = '';
         let bx = 3;
@@ -1736,7 +1903,7 @@
       }
 
       function renderHud() {
-        const s = STAGES[stageIdx];
+        const s = curStage();
         const maxHp = stageHp(s);
         $coin.textContent = `💥 ${fmtNum(coins)}`;
         $soundBtn.textContent = soundOn ? '🔊' : '🔇';
@@ -1744,27 +1911,32 @@
         $hpText.textContent = `${fmtHp(hp)} / ${fmtHp(maxHp)}`;
         const pct = ratioPermille(maxHp) / 10;
         $hpFill.style.width = `${pct}%`;
-        $smashCount.textContent = `총 완파 ${totalSmashed}채`;
-        $arena.classList.toggle('awake', awake2 || awake1000 || awake200m || awake5ja || awakeLNGN);
+        $smashCount.textContent = `총 완파 ${totalSmashed}채${(infUnlocked && infMax > 1) ? ' · ∞ ' + (infMax - 1) + '단계 돌파' : ''}`;
+        const infAwakeActive = infAwakeOn && infAwakeLv > 0;
+        $arena.classList.toggle('awake', awake2 || awake1000 || awake200m || awake5ja || awakeLNGN || infAwakeActive);
         $arena.classList.toggle('awake1000', awake1000);
         $arena.classList.toggle('awake200m', awake200m);
         $arena.classList.toggle('awake5ja', awake5ja);
         $arena.classList.toggle('awakeLNGN', awakeLNGN);
+        $arena.classList.toggle('awakeINF', infAwakeActive);
 
         const boosts = [];
-        if (gCmp(powerMult(), G1) > 0) boosts.push(`⚡ 공격력 ×${fmtNum(powerMult())}`);
+        const pmTotal = powerMultTotal();
+        if (gCmp(pmTotal, G1) > 0) boosts.push(`⚡ 공격력 ×${fmtNum(pmTotal)}`);
         if (hasReward2 || hasReward1000 || hasReward200m || hasReward5ja || hasRewardLNGN) boosts.push(`🔥 피버 ×${fmtNum(feverMult())} · 코인 ×${fmtNum(coinMult())}`);
         if (gCmp(awakeMult(), G1) > 0) boosts.push(`🌟 가게 체력·보상 ×${fmtNum(awakeMult())}`);
+        const anyINF = infPower > 0 || infReward > 0 || infAwakeLv > 0;
         const anyLNGN = hasPowerLNGN || hasRewardLNGN || awakeLNGN;
         const any5ja = hasPower5ja || hasReward5ja || awake5ja;
         const any200m = hasPower200m || hasReward200m || awake200m;
         const any1000 = hasPower1000 || hasReward1000 || awake1000;
         if (boosts.length) {
           $boostBar.style.display = 'flex';
-          $boostBar.textContent = `${anyLNGN ? '🌳 거대수 정원수배 모드!' : (any5ja ? '🌠 5자배 모드!' : (any200m ? '💎 2억배 모드!' : (any1000 ? '💫 1000배 모드!' : '2배 모드!')))} ${boosts.join(' · ')}`;
+          $boostBar.textContent = `${anyINF ? '♾️ 무한(∞) 모드!' : (anyLNGN ? '🌳 거대수 정원수배 모드!' : (any5ja ? '🌠 5자배 모드!' : (any200m ? '💎 2억배 모드!' : (any1000 ? '💫 1000배 모드!' : '2배 모드!'))))} ${boosts.join(' · ')}`;
         } else {
           $boostBar.style.display = 'none';
         }
+        $nextStageBtn.textContent = isInfStage(stageIdx) ? '다음 ∞ 단계 ➡️' : '다음 가게 ➡️';
 
         if (bombCharge >= 100) {
           $bombBtn.disabled = false;
@@ -1777,30 +1949,57 @@
         }
       }
 
+      function setStage(idx) {
+        idx = Math.max(0, Math.floor(idx));
+        if (idx >= STAGES.length) {
+          if (!infUnlocked) idx = STAGES.length - 1;
+          else {
+            const n = idx - STAGES.length + 1;
+            if (n > infMax) { infMax = n; localStorage.setItem(K_INF_MAX, String(infMax)); }
+          }
+        } else if (idx > STAGES.length - 1) {
+          idx = STAGES.length - 1;
+        }
+        stageIdx = idx;
+        localStorage.setItem(K_STAGE, String(stageIdx));
+        hp = stageHp(curStage());
+        combo = 0;
+        $koBanner.classList.remove('show');
+        $arena.classList.remove('fever');
+        renderStages();
+        renderStoreSvg();
+        renderHud();
+      }
+
       function renderStages() {
-        $stageStrip.innerHTML = STAGES.map((s, i) => `
+        let html = STAGES.map((s, i) => `
           <button class="stage-chip ${i === stageIdx ? 'active' : ''}" data-idx="${i}">
             <span>${s.emoji}</span>
             <span>${s.name}</span>
           </button>
         `).join('');
+        if (infUnlocked) {
+          const curN = isInfStage(stageIdx) ? (stageIdx - STAGES.length + 1) : infMax;
+          const startN = Math.max(1, Math.min(infMax, curN) - 2);
+          for (let n = startN; n <= infMax; n++) {
+            const idx = STAGES.length + (n - 1);
+            html += `
+              <button class="stage-chip inf ${idx === stageIdx ? 'active' : ''}" data-idx="${idx}">
+                <span>♾️</span>
+                <span>∞ ${n}단계</span>
+              </button>`;
+          }
+        }
+        $stageStrip.innerHTML = html;
         $stageStrip.querySelectorAll('.stage-chip').forEach(btn => {
           btn.addEventListener('click', () => {
-            stageIdx = parseInt(btn.dataset.idx, 10);
-            localStorage.setItem(K_STAGE, String(stageIdx));
-            hp = stageHp(STAGES[stageIdx]);
-            combo = 0;
-            $koBanner.classList.remove('show');
-            $arena.classList.remove('fever');
-            renderStages();
-            renderStoreSvg();
-            renderHud();
+            setStage(parseInt(btn.dataset.idx, 10));
           });
         });
       }
 
       function renderWeapons() {
-        const pm = powerMult();
+        const pm = powerMultTotal();
         $weaponsGrid.innerHTML = WEAPONS.map(w => {
           const isOwned = unlocked.includes(w.id);
           const isEq = equipped === w.id;
@@ -1862,7 +2061,7 @@
       }
 
       function spawnShards(x, y, count) {
-        const s = STAGES[stageIdx];
+        const s = curStage();
         const colors = [s.roof, s.accent, '#ffffff', '#ffd43b'];
         for (let i = 0; i < count; i++) {
           const d = document.createElement('div');
@@ -1908,7 +2107,7 @@
         if (forcedDmg && !gIsZero(forcedDmg)) {
           dmg = toG(forcedDmg);
         } else {
-          dmg = gMul(w.power, powerMult());
+          dmg = gMul(w.power, powerMultTotal());
           if (isCrit) dmg = gDiv(gMul(dmg, G18), G10);
           if (isFever) dmg = gMul(dmg, feverMult());
         }
@@ -1939,10 +2138,23 @@
         spawnShards(x, y, isBomb ? 18 : (isCrit ? 11 : 6));
 
         if (gIsZero(hp)) {
-          const s = STAGES[stageIdx];
+          const s = curStage();
           const bonus = gMul(stageReward(s), coinMult());
           coins = gAdd(coins, bonus);
           totalSmashed += 1;
+          let infMsg = '';
+          if (isInfStage(stageIdx)) {
+            const n = stageIdx - STAGES.length + 1;
+            infCores += 1;
+            localStorage.setItem(K_INF_CORES, String(infCores));
+            const nextN = n + 1;
+            if (nextN > infMax) { infMax = nextN; localStorage.setItem(K_INF_MAX, String(infMax)); }
+            infMsg = ` ♾️ ∞ ${nextN}단계가 새로 생성됐어! ∞ 코어 +1 (보유 ${infCores}개)`;
+          } else if (stageIdx === STAGES.length - 1) {
+            if (!infUnlocked) { infUnlocked = true; localStorage.setItem(K_INF_UNLOCKED, '1'); }
+            if (infMax < 1) { infMax = 1; localStorage.setItem(K_INF_MAX, '1'); }
+            infMsg = ' ♾️ 무한(∞) 1단계가 열렸어!!';
+          }
           localStorage.setItem(K_COINS, gSaveStr(coins));
           localStorage.setItem(K_SMASHED, String(totalSmashed));
           const awakeTags = [];
@@ -1951,14 +2163,18 @@
           if (awake200m) awakeTags.push('2억배 각성');
           if (awake5ja) awakeTags.push('5자배 각성');
           if (awakeLNGN) awakeTags.push('거대수 정원수배 각성');
-          const coinMilestone = gCmp(coins, G_LNGN) >= 0 ? ' 🌳 코인 LNGN(거대수 정원수) 돌파!!'
+          if (infAwakeOn && infAwakeLv > 0) awakeTags.push('∞ 각성 Lv.' + infAwakeLv);
+          const coinMilestone = gCmp(coins, G_INF) >= 0 ? ' ♾️ 코인 무한(∞) 돌파!!'
+            : (gCmp(coins, G_LNGN) >= 0 ? ' 🌳 코인 LNGN(거대수 정원수) 돌파!!'
             : (gCmp(coins, G_RAYO) >= 0 ? ' ♾️ 코인 라요의 수 돌파!!'
             : (gCmp(coins, G_G64) >= 0 ? ' 🌌 코인 그레이엄 수(G₆₄) 돌파!!'
             : (gCmp(coins, G_GOOGOLPLEX) >= 0 ? ' 🌠 코인 구골플렉스 돌파!!'
             : (gCmp(coins, G_GOOGOL) >= 0 ? ' 🌌 코인 10^100 구골 돌파!!'
-            : (gCmp(coins, G_MURYANG) >= 0 ? ' 💰 코인 무량대수 돌파!!' : '')))));
-          $koSub.textContent = `${s.emoji} ${s.name}${awakeTags.length ? ' (' + awakeTags.join(' + ') + ')' : ''} 완파! 보너스 💥 +${fmtNum(bonus)} 코인 획득!${coinMilestone}`;
+            : (gCmp(coins, G_MURYANG) >= 0 ? ' 💰 코인 무량대수 돌파!!' : ''))))));
+          $koSub.textContent = `${s.emoji} ${s.name}${awakeTags.length ? ' (' + awakeTags.join(' + ') + ')' : ''} 완파! 보너스 💥 +${fmtNum(bonus)} 코인 획득!${coinMilestone}${infMsg}`;
           $koBanner.classList.add('show');
+          renderStages();
+          renderUpgradesINF();
         }
 
         renderStoreSvg();
@@ -1980,13 +2196,13 @@
       $bombBtn.addEventListener('click', () => {
         if (bombCharge < 100 || gIsZero(hp)) return;
         bombCharge = 0;
-        let dmg = gDiv(gMul(stageHp(STAGES[stageIdx]), G2), G5);
+        let dmg = gDiv(gMul(stageHp(curStage()), G2), G5);
         if (gCmp(dmg, G100) < 0) dmg = G100;
         smash(0, 0, dmg, true);
       });
 
       $rebuildBtn.addEventListener('click', () => {
-        hp = stageHp(STAGES[stageIdx]);
+        hp = stageHp(curStage());
         combo = 0;
         $koBanner.classList.remove('show');
         $arena.classList.remove('fever');
@@ -1995,15 +2211,9 @@
       });
 
       $nextStageBtn.addEventListener('click', () => {
-        stageIdx = (stageIdx + 1) % STAGES.length;
-        localStorage.setItem(K_STAGE, String(stageIdx));
-        hp = stageHp(STAGES[stageIdx]);
-        combo = 0;
-        $koBanner.classList.remove('show');
-        $arena.classList.remove('fever');
-        renderStages();
-        renderStoreSvg();
-        renderHud();
+        if (stageIdx < STAGES.length - 1) setStage(stageIdx + 1);
+        else if (stageIdx === STAGES.length - 1) setStage(infUnlocked ? STAGES.length : 0);
+        else setStage(stageIdx + 1);
       });
 
       $soundBtn.addEventListener('click', () => {
@@ -2030,6 +2240,7 @@
         renderUpgrades200m();
         renderUpgrades5ja();
         renderUpgradesLNGN();
+        renderUpgradesINF();
         return true;
       }
 
@@ -2096,7 +2307,7 @@
               $comboBadge.classList.remove('show');
               $arena.classList.remove('fever');
               $koBanner.classList.remove('show');
-              hp = stageHp(STAGES[stageIdx]);
+              hp = stageHp(curStage());
               if (awake2) {
                 playHitSound(false, true);
                 spawnPop(140, 90, '2배 각성!!', true);
@@ -2175,7 +2386,7 @@
               $comboBadge.classList.remove('show');
               $arena.classList.remove('fever');
               $koBanner.classList.remove('show');
-              hp = stageHp(STAGES[stageIdx]);
+              hp = stageHp(curStage());
               if (awake1000) {
                 playHitSound(false, true);
                 spawnPop(140, 90, '1000배 각성!!', true);
@@ -2254,7 +2465,7 @@
               $comboBadge.classList.remove('show');
               $arena.classList.remove('fever');
               $koBanner.classList.remove('show');
-              hp = stageHp(STAGES[stageIdx]);
+              hp = stageHp(curStage());
               if (awake200m) {
                 playHitSound(false, true);
                 spawnPop(140, 90, '2억배 각성!!', true);
@@ -2333,7 +2544,7 @@
               $comboBadge.classList.remove('show');
               $arena.classList.remove('fever');
               $koBanner.classList.remove('show');
-              hp = stageHp(STAGES[stageIdx]);
+              hp = stageHp(curStage());
               if (awake5ja) {
                 playHitSound(false, true);
                 spawnPop(140, 90, '5자배 각성!!', true);
@@ -2413,7 +2624,7 @@
               $comboBadge.classList.remove('show');
               $arena.classList.remove('fever');
               $koBanner.classList.remove('show');
-              hp = stageHp(STAGES[stageIdx]);
+              hp = stageHp(curStage());
               if (awakeLNGN) {
                 playHitSound(false, true);
                 spawnPop(140, 90, '거대수 정원수배 각성!!', true);
@@ -2426,6 +2637,127 @@
         });
       }
 
+      // ── ♾️ 무한(∞) 상점 ─────────────────────────────────────────────────
+      function renderUpgradesINF() {
+        const coresEl = document.getElementById('inf-cores-display');
+        if (coresEl) coresEl.textContent = `∞ 코어 ${infCores}개`;
+        const nextP = infPower + 1;
+        const nextR = infReward + 1;
+        const nextA = infAwakeLv + 1;
+        const awakeCost = infAwakeCoreCost(nextA);
+        const awakeOn = infAwakeOn && infAwakeLv > 0;
+        const cards = [
+          {
+            id: 'infpower', icon: '♾️', name: `∞ 파워 부스트 Lv.${infPower}`,
+            cls: 'bigINF' + (infPower > 0 ? ' owned' : ''),
+            metaCls: infPower > 0 ? 'done' : 'buy',
+            meta: infPower > 0
+              ? `적용 중! 공격력 ×∞^${infPower} · 다음 Lv.${nextP}: 💥 ${fmtNum(infPowerCost(nextP))}`
+              : `💥 ${fmtNum(infPowerCost(nextP))} · 모든 무기 공격력 ×∞ 추가 (누를 때마다 계속 상승!)`
+          },
+          {
+            id: 'infreward', icon: '🔥', name: `∞ 피버·코인 부스트 Lv.${infReward}`,
+            cls: 'bigINF' + (infReward > 0 ? ' owned' : ''),
+            metaCls: infReward > 0 ? 'done' : 'buy',
+            meta: infReward > 0
+              ? `적용 중! 코인 ×1,000^${infReward} · 피버 ×1만^${infReward} · 다음 Lv.${nextR}: 💥 ${fmtNum(infRewardCost(nextR))}`
+              : `💥 ${fmtNum(infRewardCost(nextR))} · 피버 공격력 ×1만 · 적중 코인·완파 보상 ×1,000 추가 (계속 상승!)`
+          },
+          {
+            id: 'infawakeup', icon: '🌠', name: `∞ 각성 해금 Lv.${infAwakeLv}`,
+            cls: 'bigINF' + (infAwakeLv > 0 ? ' owned' : ''),
+            metaCls: infCores >= awakeCost ? 'buy' : 'buy',
+            meta: `∞ 코어 ${infCores}/${awakeCost} · ${infAwakeLv > 0 ? `Lv.${nextA} 해금에 ∞ 코어 ${awakeCost}개` : `∞ 코어 ${awakeCost}개를 모아 ∞ 각성 1단계 해금! (∞ 단계 완파마다 +1)`}`
+          },
+          {
+            id: 'infawake', icon: '♾️', name: infAwakeLv > 0 ? `∞ 각성 모드 Lv.${infAwakeLv} ${awakeOn ? 'ON' : 'OFF'}` : '∞ 각성 모드 🔒',
+            cls: 'bigINF' + (awakeOn ? ' active' : (infAwakeLv === 0 ? ' locked' : '')),
+            metaCls: awakeOn ? 'on' : (infAwakeLv === 0 ? 'buy' : 'buy'),
+            meta: infAwakeLv > 0
+              ? `${awakeOn ? '∞ 각성 ON! ' : '눌러서 켜기 · '}∞ 가게 체력 ×∞^${infAwakeLv} · 보상 ×∞^${infAwakeLv}${awakeOn ? ' · 다시 누르면 끄기' : ''}`
+              : '🔒 ∞ 코어로 ∞ 각성 1단계를 먼저 해금해야 켤 수 있어!'
+          }
+        ];
+
+        $upgradesINFList.innerHTML = cards.map(u => `
+            <button class="upgrade-card ${u.cls}" data-uid="${u.id}">
+              <div class="upgrade-ico">${u.icon}</div>
+              <div class="upgrade-info">
+                <div class="upgrade-name">${u.name}</div>
+                <div class="upgrade-desc ${u.metaCls}">${u.meta}</div>
+              </div>
+            </button>
+          `).join('');
+
+        $upgradesINFList.querySelectorAll('.upgrade-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const uid = btn.dataset.uid;
+            if (uid === 'infpower') {
+              const L = infPower + 1;
+              const cost = infPowerCost(L);
+              if (gCmp(coins, cost) < 0) { spawnPop(140, 100, `코인 ${fmtNum(gSub(cost, coins))} 부족!`, false); return; }
+              coins = gSub(coins, cost);
+              infPower = L;
+              localStorage.setItem(K_COINS, gSaveStr(coins));
+              localStorage.setItem(K_INF_POWER, String(infPower));
+              playHitSound(true, false);
+              spawnPop(140, 90, `∞ 파워 Lv.${infPower}!!`, true);
+              refreshAllAfterUpgrade();
+            } else if (uid === 'infreward') {
+              const L = infReward + 1;
+              const cost = infRewardCost(L);
+              if (gCmp(coins, cost) < 0) { spawnPop(140, 100, `코인 ${fmtNum(gSub(cost, coins))} 부족!`, false); return; }
+              coins = gSub(coins, cost);
+              infReward = L;
+              localStorage.setItem(K_COINS, gSaveStr(coins));
+              localStorage.setItem(K_INF_REWARD, String(infReward));
+              playHitSound(true, false);
+              spawnPop(140, 90, `∞ 코인·피버 Lv.${infReward}!!`, true);
+              refreshAllAfterUpgrade();
+            } else if (uid === 'infawakeup') {
+              const L = infAwakeLv + 1;
+              const cost = infAwakeCoreCost(L);
+              if (infCores < cost) { spawnPop(140, 100, `∞ 코어 ${cost - infCores}개 부족!`, false); return; }
+              infCores -= cost;
+              infAwakeLv = L;
+              localStorage.setItem(K_INF_CORES, String(infCores));
+              localStorage.setItem(K_INF_AWAKE_LV, String(infAwakeLv));
+              playHitSound(true, false);
+              spawnPop(140, 90, `∞ 각성 ${infAwakeLv}단계 해금!!`, true);
+              refreshAllAfterUpgrade();
+            } else if (uid === 'infawake') {
+              if (infAwakeLv <= 0) { spawnPop(140, 100, `∞ 코어 5개로 ∞ 각성 1단계 먼저 해금!`, false); return; }
+              infAwakeOn = !infAwakeOn;
+              localStorage.setItem(K_INF_AWAKE_ON, infAwakeOn ? '1' : '0');
+              combo = 0;
+              $comboBadge.classList.remove('show');
+              $arena.classList.remove('fever');
+              $koBanner.classList.remove('show');
+              hp = stageHp(curStage());
+              if (infAwakeOn) {
+                playHitSound(false, true);
+                spawnPop(140, 90, `∞ 각성 Lv.${infAwakeLv}!!`, true);
+              }
+              renderStoreSvg();
+              renderHud();
+              renderUpgradesINF();
+            }
+          });
+        });
+      }
+
+      function refreshAllAfterUpgrade() {
+        renderStoreSvg();
+        renderHud();
+        renderWeapons();
+        renderUpgrades();
+        renderUpgrades1000();
+        renderUpgrades200m();
+        renderUpgrades5ja();
+        renderUpgradesLNGN();
+        renderUpgradesINF();
+      }
+
       renderStages();
       renderStoreSvg();
       renderHud();
@@ -2435,6 +2767,7 @@
       renderUpgrades200m();
       renderUpgrades5ja();
       renderUpgradesLNGN();
+      renderUpgradesINF();
     })();
   </script>
 </body>
